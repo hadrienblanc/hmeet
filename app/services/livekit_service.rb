@@ -43,8 +43,8 @@ class LivekitService
   def self.egress_client
     @egress_client ||= LiveKit::EgressServiceClient.new(
       LIVEKIT_HOST,
-      LIVEKIT_API_KEY,
-      LIVEKIT_API_SECRET
+      api_key: LIVEKIT_API_KEY,
+      api_secret: LIVEKIT_API_SECRET
     )
   end
 end
