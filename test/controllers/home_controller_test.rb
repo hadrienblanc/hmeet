@@ -9,7 +9,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   test "index page shows main content" do
     get root_url
     assert_select "h1", "Visioconference simple"
-    assert_select "a", "Nouvelle reunion"
+    assert_select "button", "Nouvelle reunion"
   end
 
   test "navbar shows login link when not signed in" do
