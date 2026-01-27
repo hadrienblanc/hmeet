@@ -4,6 +4,11 @@
 api_key: devkey
 api_secret: secret
 ws_url: ws://livekit:7880
+insecure: true  # Required for ws:// (non-TLS) in dev
+
+# Redis for PSRPC communication
+redis:
+  address: redis:6379
 
 # Enable health check
 health_port: 9090

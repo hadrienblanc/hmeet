@@ -8,6 +8,13 @@ services:
       - "7882:7882/udp" # RTC (UDP)
     environment:
       LIVEKIT_KEYS: "devkey: secret"
+    networks:
+      - livekit-net
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - livekit-net
 
   egress:
     image: livekit/egress:latest
@@ -18,7 +25,10 @@ services:
       - ./storage/recordings:/recordings
     depends_on:
       - livekit
-    # Egress needs access to the host network to reach livekit
-    # In production, use proper networking
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - redis
+    networks:
+      - livekit-net
+
+networks:
+  livekit-net:
+    driver: bridge
