@@ -6,7 +6,7 @@ export default class extends Controller {
     url: String
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "screenArea", "screenContainer", "resizer", "participantsArea"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel"]
 
   async connect() {
     const { Room, RoomEvent, VideoPresets } = window.LivekitClient
@@ -21,7 +21,6 @@ export default class extends Controller {
 
     this.participants = new Map()
     this.screenShareActive = false
-    this.sidebarWidth = 300
 
     this.setupEventListeners()
 
@@ -31,6 +30,7 @@ export default class extends Controller {
     this.addLocalParticipant()
     this.updateGrid()
     this.updateControlButtons()
+    this.startAudioLevelMonitoring()
   }
 
   setupEventListeners() {
@@ -77,10 +77,81 @@ export default class extends Controller {
       this.updateLocalVideo()
       this.updateControlButtons()
     })
+  }
 
-    // Resize listeners
-    this.boundDoResize = this.doResize.bind(this)
-    this.boundStopResize = this.stopResize.bind(this)
+  startAudioLevelMonitoring() {
+    const updateAudioLevel = () => {
+      if (!this.hasAudioLevelTarget) {
+        this.audioLevelAnimationId = requestAnimationFrame(updateAudioLevel)
+        return
+      }
+
+      const bars = this.audioLevelTarget.querySelectorAll(".audio-bar")
+      const micEnabled = this.room?.localParticipant?.isMicrophoneEnabled
+
+      // Try to set up analyzer if not already done
+      if (!this.audioAnalyzer && micEnabled) {
+        this.setupAudioAnalyzer()
+      }
+
+      let level = 0
+      if (this.audioAnalyzer && micEnabled) {
+        const dataArray = new Uint8Array(this.audioAnalyzer.frequencyBinCount)
+        this.audioAnalyzer.getByteFrequencyData(dataArray)
+
+        // Calculate average level from lower frequencies (voice range)
+        const voiceRange = dataArray.slice(0, 32)
+        const sum = voiceRange.reduce((a, b) => a + b, 0)
+        level = sum / voiceRange.length / 255
+      }
+
+      // Update bars based on level
+      bars.forEach((bar, index) => {
+        const threshold = index * 0.1
+        if (level > threshold && micEnabled) {
+          const height = Math.min(100, 20 + (level * 400))
+          bar.style.height = `${height}%`
+          bar.classList.remove("bg-gray-600")
+          bar.classList.add("bg-green-500")
+        } else {
+          bar.style.height = "20%"
+          bar.classList.remove("bg-green-500")
+          bar.classList.add("bg-gray-600")
+        }
+      })
+
+      this.audioLevelAnimationId = requestAnimationFrame(updateAudioLevel)
+    }
+
+    updateAudioLevel()
+  }
+
+  setupAudioAnalyzer() {
+    try {
+      const micPublication = this.room.localParticipant.getTrackPublication("microphone")
+      if (!micPublication?.track?.mediaStreamTrack) return
+
+      const stream = new MediaStream([micPublication.track.mediaStreamTrack])
+      this.audioContext = new AudioContext()
+      const source = this.audioContext.createMediaStreamSource(stream)
+      this.audioAnalyzer = this.audioContext.createAnalyser()
+      this.audioAnalyzer.fftSize = 256
+      this.audioAnalyzer.smoothingTimeConstant = 0.5
+      source.connect(this.audioAnalyzer)
+    } catch (e) {
+      console.warn("Could not setup audio analyzer:", e)
+    }
+  }
+
+  stopAudioLevelMonitoring() {
+    if (this.audioLevelAnimationId) {
+      cancelAnimationFrame(this.audioLevelAnimationId)
+    }
+    if (this.audioContext) {
+      this.audioContext.close()
+      this.audioContext = null
+      this.audioAnalyzer = null
+    }
   }
 
   addLocalParticipant() {
@@ -155,72 +226,47 @@ export default class extends Controller {
 
   showScreenShare(track, name) {
     this.screenShareActive = true
+    this.screenShareTrack = track
+    this.screenShareName = name
 
-    // Show screen area and resizer
-    this.screenAreaTarget.classList.remove("hidden")
-    this.resizerTarget.classList.remove("hidden")
-
-    // Set sidebar width
-    this.participantsAreaTarget.style.width = `${this.sidebarWidth}px`
-    this.participantsAreaTarget.style.flex = "none"
-
-    // Attach video
-    const element = track.attach()
-    element.classList.add("w-full", "h-full", "object-contain")
-    this.screenContainerTarget.innerHTML = `
-      <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
-        ${name} - Partage d'écran
-      </div>
-    `
-    this.screenContainerTarget.prepend(element)
-
-    // Update grid for sidebar mode
-    this.updateGridForSidebar()
+    // Add screen share tile to grid
+    this.addScreenShareTile(track, name)
+    this.updateGrid()
   }
 
   hideScreenShare() {
     this.screenShareActive = false
+    this.screenShareTrack = null
+    this.screenShareName = null
 
-    // Hide screen area and resizer
-    this.screenAreaTarget.classList.add("hidden")
-    this.resizerTarget.classList.add("hidden")
-    this.screenContainerTarget.innerHTML = ""
+    // Remove screen share tile from grid
+    const screenTile = document.getElementById("screen-share-tile")
+    if (screenTile) screenTile.remove()
 
-    // Reset participants area
-    this.participantsAreaTarget.style.width = ""
-    this.participantsAreaTarget.style.flex = "1"
-
-    // Update grid for normal mode
     this.updateGrid()
   }
 
-  updateGridForSidebar() {
-    this.gridTarget.className = "flex flex-col gap-2 h-full overflow-y-auto"
-  }
+  addScreenShareTile(track, name) {
+    // Remove existing tile if any
+    const existing = document.getElementById("screen-share-tile")
+    if (existing) existing.remove()
 
-  startResize(event) {
-    event.preventDefault()
-    this.isResizing = true
-    document.addEventListener("mousemove", this.boundDoResize)
-    document.addEventListener("mouseup", this.boundStopResize)
-  }
+    const container = document.createElement("div")
+    container.id = "screen-share-tile"
+    container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center col-span-2 row-span-2"
 
-  doResize(event) {
-    if (!this.isResizing) return
+    const element = track.attach()
+    element.classList.add("w-full", "h-full", "object-contain")
 
-    const containerRect = this.participantsAreaTarget.parentElement.getBoundingClientRect()
-    const newWidth = containerRect.right - event.clientX
+    container.innerHTML = `
+      <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded z-10">
+        ${name} - Partage d'écran
+      </div>
+    `
+    container.prepend(element)
 
-    if (newWidth >= 200 && newWidth <= 600) {
-      this.sidebarWidth = newWidth
-      this.participantsAreaTarget.style.width = `${newWidth}px`
-    }
-  }
-
-  stopResize() {
-    this.isResizing = false
-    document.removeEventListener("mousemove", this.boundDoResize)
-    document.removeEventListener("mouseup", this.boundStopResize)
+    // Insert at the beginning of the grid
+    this.gridTarget.prepend(container)
   }
 
   updateParticipantState(participant) {
@@ -256,13 +302,9 @@ export default class extends Controller {
   }
 
   updateGrid() {
-    if (this.screenShareActive) {
-      this.updateGridForSidebar()
-    } else {
-      const count = this.participants.size
-      const gridClass = this.getGridClass(count)
-      this.gridTarget.className = `grid gap-2 h-full ${gridClass}`
-    }
+    const count = this.participants.size
+    const gridClass = this.getGridClass(count, this.screenShareActive)
+    this.gridTarget.className = `grid gap-2 h-full ${gridClass}`
 
     this.participants.forEach((data, key) => {
       let container = document.getElementById(`participant-${data.identity}`)
@@ -280,7 +322,15 @@ export default class extends Controller {
     })
   }
 
-  getGridClass(count) {
+  getGridClass(count, hasScreenShare = false) {
+    if (hasScreenShare) {
+      // Screen share takes 2x2, so we need at least 2 columns
+      if (count <= 1) return "grid-cols-2 grid-rows-2"
+      if (count <= 2) return "grid-cols-3 grid-rows-2"
+      if (count <= 4) return "grid-cols-3 grid-rows-3"
+      return "grid-cols-4 grid-rows-3"
+    }
+
     if (count === 1) return "grid-cols-1"
     if (count === 2) return "grid-cols-2"
     if (count <= 4) return "grid-cols-2 grid-rows-2"
@@ -356,6 +406,13 @@ export default class extends Controller {
     const enabled = this.room.localParticipant.isMicrophoneEnabled
     await this.room.localParticipant.setMicrophoneEnabled(!enabled)
     this.updateControlButtons()
+
+    // Reset audio analyzer to reconnect with new mic state
+    if (this.audioContext) {
+      this.audioContext.close()
+      this.audioContext = null
+      this.audioAnalyzer = null
+    }
   }
 
   async toggleCamera() {
@@ -372,6 +429,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.stopAudioLevelMonitoring()
     this.room?.disconnect()
   }
 
