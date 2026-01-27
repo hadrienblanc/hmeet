@@ -6,14 +6,12 @@
     </div>
 
     <div class="space-y-4">
-      <%= link_to "Nouvelle reunion", "#", class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-4 py-2 rounded-md" %>
+      <%= button_to "Nouvelle reunion", rooms_path, method: :post, class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-4 py-2 rounded-md cursor-pointer" %>
 
-      <div class="flex items-center space-x-2 justify-center">
-        <input type="text" placeholder="Entrer un code" class="border border-gray-300 rounded-md text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none">
-        <button type="button" class="bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md">
-          Rejoindre
-        </button>
-      </div>
+      <%= form_with url: join_room_path, method: :get, local: true, class: "flex items-center space-x-2 justify-center" do |f| %>
+        <%= f.text_field :code, placeholder: "Entrer un code", class: "border border-gray-300 rounded-md text-sm px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400 focus:outline-none" %>
+        <%= f.submit "Rejoindre", class: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md cursor-pointer" %>
+      <% end %>
     </div>
   </div>
 </div>
