@@ -13,37 +13,37 @@
 
 ---
 
-## Phase 1 — Fondations (Rails + LiveKit local)
+## Phase 1 — Fondations (Rails + LiveKit local) ✅
 
-- [ ] **1.1** Setup projet Rails 8
+- [x] **1.1** Setup projet Rails 8
   - Auth (Devise ou custom)
   - Modèles : `User`, `Room`, `Participant`
 
-- [ ] **1.2** LiveKit en local (Docker)
+- [x] **1.2** LiveKit en local (Docker)
   - Lancer le serveur LiveKit
   - Gem `livekit-server-sdk` pour générer les tokens
 
-- [ ] **1.3** Première visio 1-to-1
+- [x] **1.3** Première visio 1-to-1
   - Page Rails avec JS LiveKit client
   - Rejoindre une room, voir sa propre caméra
   - Voir l'autre participant
 
 ---
 
-## Phase 2 — Visio groupe fonctionnelle
+## Phase 2 — Visio groupe fonctionnelle ✅
 
-- [ ] **2.1** UI grille vidéo
+- [x] **2.1** UI grille vidéo
   - Afficher N participants
-  - Mute/unmute micro
+  - Mute/unmute micro + indicateur niveau audio
   - Camera on/off
 
-- [ ] **2.2** Screen share
+- [x] **2.2** Screen share
   - Bouton partage d'écran
-  - Track séparée pour l'écran
+  - Affichage en tuile 2x2 dans la grille
 
-- [ ] **2.3** Gestion des rooms
+- [x] **2.3** Gestion des rooms
   - Créer/rejoindre une room via Rails
-  - Liste des participants en temps réel
+  - Liste des participants en temps réel (sidebar)
 
 ---
 
