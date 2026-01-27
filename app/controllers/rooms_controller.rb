@@ -26,6 +26,7 @@ class RoomsController < ApplicationController
       participant_identity: current_user.id.to_s
     )
     @livekit_url = LivekitService.ws_url
+    render layout: "room"
   end
 
   private
