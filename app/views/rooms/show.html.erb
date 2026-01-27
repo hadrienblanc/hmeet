@@ -4,35 +4,30 @@
      data-room-url-value="<%= @livekit_url %>">
 
   <!-- Main content -->
-  <div class="flex-1 p-4 overflow-hidden flex">
-    <!-- Screen share area (hidden by default) -->
-    <div data-room-target="screenArea" class="hidden flex-1 mr-2">
-      <div data-room-target="screenContainer" class="h-full bg-gray-800 rounded-lg overflow-hidden relative">
-      </div>
-    </div>
-
-    <!-- Resize handle (hidden by default) -->
-    <div data-room-target="resizer"
-         data-action="mousedown->room#startResize"
-         class="hidden w-2 cursor-col-resize hover:bg-gray-600 rounded flex-shrink-0">
-    </div>
-
-    <!-- Participants grid/sidebar -->
-    <div data-room-target="participantsArea" class="flex-1">
-      <div data-room-target="grid" class="grid gap-2 h-full">
-        <!-- Participants will be added dynamically -->
-      </div>
+  <div class="flex-1 p-4 overflow-hidden">
+    <div data-room-target="grid" class="grid gap-2 h-full">
+      <!-- Participants and screen share will be added dynamically -->
     </div>
   </div>
 
   <!-- Controls Bar -->
   <div class="bg-gray-900 border-t border-gray-800 p-4">
     <div class="flex justify-center items-center space-x-4">
-      <!-- Mic button -->
-      <button data-action="click->room#toggleMic"
-              data-room-target="micBtn"
-              type="button"
-              class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+      <!-- Audio level indicator + Mic button -->
+      <div class="flex items-center space-x-2">
+        <!-- Audio level bars -->
+        <div data-room-target="audioLevel" class="flex items-end space-x-0.5 h-6 w-6">
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+        </div>
+
+        <!-- Mic button -->
+        <button data-action="click->room#toggleMic"
+                data-room-target="micBtn"
+                type="button"
+                class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
         <!-- Mic on -->
         <svg class="w-6 h-6 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -46,6 +41,7 @@
                 d="M3 3l18 18"/>
         </svg>
       </button>
+      </div>
 
       <!-- Camera button -->
       <button data-action="click->room#toggleCamera"
