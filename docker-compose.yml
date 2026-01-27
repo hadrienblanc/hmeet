@@ -7,4 +7,4 @@ services:
       - "7881:7881"   # RTC (TCP)
       - "7882:7882/udp" # RTC (UDP)
     environment:
-      - LIVEKIT_KEYS=devkey: secret
+      LIVEKIT_KEYS: "devkey: secret"
