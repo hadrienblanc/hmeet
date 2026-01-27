@@ -3,10 +3,25 @@
      data-room-token-value="<%= @token %>"
      data-room-url-value="<%= @livekit_url %>">
 
-  <!-- Video Grid -->
-  <div class="flex-1 p-4 overflow-hidden">
-    <div data-room-target="grid" class="grid gap-2 h-full">
-      <!-- Participants will be added dynamically -->
+  <!-- Main content -->
+  <div class="flex-1 p-4 overflow-hidden flex">
+    <!-- Screen share area (hidden by default) -->
+    <div data-room-target="screenArea" class="hidden flex-1 mr-2">
+      <div data-room-target="screenContainer" class="h-full bg-gray-800 rounded-lg overflow-hidden relative">
+      </div>
+    </div>
+
+    <!-- Resize handle (hidden by default) -->
+    <div data-room-target="resizer"
+         data-action="mousedown->room#startResize"
+         class="hidden w-2 cursor-col-resize hover:bg-gray-600 rounded flex-shrink-0">
+    </div>
+
+    <!-- Participants grid/sidebar -->
+    <div data-room-target="participantsArea" class="flex-1">
+      <div data-room-target="grid" class="grid gap-2 h-full">
+        <!-- Participants will be added dynamically -->
+      </div>
     </div>
   </div>
 

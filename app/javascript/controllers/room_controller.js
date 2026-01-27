@@ -6,7 +6,7 @@ export default class extends Controller {
     url: String
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "screenArea", "screenContainer", "resizer", "participantsArea"]
 
   async connect() {
     const { Room, RoomEvent, VideoPresets } = window.LivekitClient
@@ -20,6 +20,9 @@ export default class extends Controller {
     })
 
     this.participants = new Map()
+    this.screenShareActive = false
+    this.sidebarWidth = 300
+
     this.setupEventListeners()
 
     await this.room.connect(this.urlValue, this.tokenValue)
@@ -61,7 +64,7 @@ export default class extends Controller {
 
     this.room.on(RoomEvent.LocalTrackPublished, (publication) => {
       if (publication.source === "screen_share") {
-        this.addLocalScreenShare(publication.track)
+        this.showScreenShare(publication.track, "Vous")
       }
       this.updateLocalVideo()
       this.updateControlButtons()
@@ -69,12 +72,15 @@ export default class extends Controller {
 
     this.room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
       if (publication.source === "screen_share") {
-        const el = document.getElementById("screen-local")
-        if (el) el.remove()
+        this.hideScreenShare()
       }
       this.updateLocalVideo()
       this.updateControlButtons()
     })
+
+    // Resize listeners
+    this.boundDoResize = this.doResize.bind(this)
+    this.boundStopResize = this.stopResize.bind(this)
   }
 
   addLocalParticipant() {
@@ -108,9 +114,8 @@ export default class extends Controller {
   handleTrackSubscribed(track, publication, participant) {
     this.addRemoteParticipant(participant)
 
-    // Screen share track
     if (track.source === "screen_share") {
-      this.addScreenShare(track, participant)
+      this.showScreenShare(track, participant.name || participant.identity)
       return
     }
 
@@ -132,65 +137,9 @@ export default class extends Controller {
     }
   }
 
-  addScreenShare(track, participant) {
-    const screenId = `screen-${participant.identity}`
-    let container = document.getElementById(screenId)
-
-    if (!container) {
-      container = document.createElement("div")
-      container.id = screenId
-      container.className = "relative bg-gray-800 rounded-lg overflow-hidden col-span-2 row-span-2"
-      container.innerHTML = `
-        <div class="video-container w-full h-full"></div>
-        <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
-          ${participant.name || participant.identity} - Partage d'écran
-        </div>
-      `
-      // Insert at the beginning of the grid
-      this.gridTarget.prepend(container)
-    }
-
-    const videoContainer = container.querySelector(".video-container")
-    const element = track.attach()
-    element.classList.add("w-full", "h-full", "object-contain")
-    videoContainer.innerHTML = ""
-    videoContainer.appendChild(element)
-  }
-
-  removeScreenShare(participant) {
-    const screenId = `screen-${participant.identity}`
-    const container = document.getElementById(screenId)
-    if (container) container.remove()
-  }
-
-  addLocalScreenShare(track) {
-    const screenId = "screen-local"
-    let container = document.getElementById(screenId)
-
-    if (!container) {
-      container = document.createElement("div")
-      container.id = screenId
-      container.className = "relative bg-gray-800 rounded-lg overflow-hidden col-span-2 row-span-2"
-      container.innerHTML = `
-        <div class="video-container w-full h-full"></div>
-        <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
-          Vous - Partage d'écran
-        </div>
-      `
-      this.gridTarget.prepend(container)
-    }
-
-    const videoContainer = container.querySelector(".video-container")
-    const element = track.attach()
-    element.classList.add("w-full", "h-full", "object-contain")
-    videoContainer.innerHTML = ""
-    videoContainer.appendChild(element)
-  }
-
   handleTrackUnsubscribed(track, publication, participant) {
-    // Screen share ended
     if (track.source === "screen_share") {
-      this.removeScreenShare(participant)
+      this.hideScreenShare()
       return
     }
 
@@ -202,6 +151,76 @@ export default class extends Controller {
         container.querySelector(".avatar-placeholder")?.classList.remove("hidden")
       }
     }
+  }
+
+  showScreenShare(track, name) {
+    this.screenShareActive = true
+
+    // Show screen area and resizer
+    this.screenAreaTarget.classList.remove("hidden")
+    this.resizerTarget.classList.remove("hidden")
+
+    // Set sidebar width
+    this.participantsAreaTarget.style.width = `${this.sidebarWidth}px`
+    this.participantsAreaTarget.style.flex = "none"
+
+    // Attach video
+    const element = track.attach()
+    element.classList.add("w-full", "h-full", "object-contain")
+    this.screenContainerTarget.innerHTML = `
+      <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
+        ${name} - Partage d'écran
+      </div>
+    `
+    this.screenContainerTarget.prepend(element)
+
+    // Update grid for sidebar mode
+    this.updateGridForSidebar()
+  }
+
+  hideScreenShare() {
+    this.screenShareActive = false
+
+    // Hide screen area and resizer
+    this.screenAreaTarget.classList.add("hidden")
+    this.resizerTarget.classList.add("hidden")
+    this.screenContainerTarget.innerHTML = ""
+
+    // Reset participants area
+    this.participantsAreaTarget.style.width = ""
+    this.participantsAreaTarget.style.flex = "1"
+
+    // Update grid for normal mode
+    this.updateGrid()
+  }
+
+  updateGridForSidebar() {
+    this.gridTarget.className = "flex flex-col gap-2 h-full overflow-y-auto"
+  }
+
+  startResize(event) {
+    event.preventDefault()
+    this.isResizing = true
+    document.addEventListener("mousemove", this.boundDoResize)
+    document.addEventListener("mouseup", this.boundStopResize)
+  }
+
+  doResize(event) {
+    if (!this.isResizing) return
+
+    const containerRect = this.participantsAreaTarget.parentElement.getBoundingClientRect()
+    const newWidth = containerRect.right - event.clientX
+
+    if (newWidth >= 200 && newWidth <= 600) {
+      this.sidebarWidth = newWidth
+      this.participantsAreaTarget.style.width = `${newWidth}px`
+    }
+  }
+
+  stopResize() {
+    this.isResizing = false
+    document.removeEventListener("mousemove", this.boundDoResize)
+    document.removeEventListener("mouseup", this.boundStopResize)
   }
 
   updateParticipantState(participant) {
@@ -237,12 +256,14 @@ export default class extends Controller {
   }
 
   updateGrid() {
-    const count = this.participants.size
-    const gridClass = this.getGridClass(count)
+    if (this.screenShareActive) {
+      this.updateGridForSidebar()
+    } else {
+      const count = this.participants.size
+      const gridClass = this.getGridClass(count)
+      this.gridTarget.className = `grid gap-2 h-full ${gridClass}`
+    }
 
-    this.gridTarget.className = `grid gap-2 h-full ${gridClass}`
-
-    // Render all participants
     this.participants.forEach((data, key) => {
       let container = document.getElementById(`participant-${data.identity}`)
 
@@ -271,7 +292,12 @@ export default class extends Controller {
   createParticipantElement(data) {
     const container = document.createElement("div")
     container.id = `participant-${data.identity}`
-    container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center"
+
+    if (this.screenShareActive) {
+      container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center aspect-video flex-shrink-0"
+    } else {
+      container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center"
+    }
 
     container.innerHTML = `
       <div class="video-container absolute inset-0"></div>
@@ -294,7 +320,7 @@ export default class extends Controller {
 
   attachRemoteVideoTracks(participant, container) {
     participant.videoTrackPublications.forEach((publication) => {
-      if (publication.track) {
+      if (publication.track && publication.source !== "screen_share") {
         const videoContainer = container.querySelector(".video-container")
         const element = publication.track.attach()
         element.classList.add("w-full", "h-full", "object-cover")
