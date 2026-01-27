@@ -10,16 +10,26 @@
       <div id="video-placeholder" class="text-gray-500 text-sm">Camera preview</div>
     </div>
 
-    <div class="flex justify-center space-x-4">
-      <button id="toggle-mic" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
-        <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
-        </svg>
-        <svg class="w-5 h-5 icon-off hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
-        </svg>
-      </button>
+    <div class="flex justify-center items-center space-x-4">
+      <div class="flex items-center space-x-2">
+        <!-- Audio level bars -->
+        <div id="audio-level" class="flex items-end space-x-0.5 h-6 w-6">
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+          <div class="audio-bar w-1 bg-gray-600 rounded-sm transition-all duration-75" style="height: 20%"></div>
+        </div>
+
+        <button id="toggle-mic" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+          <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>
+          <svg class="w-5 h-5 icon-off hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
+          </svg>
+        </button>
+      </div>
       <button id="toggle-camera" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
         <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
@@ -59,10 +69,14 @@
   const placeholder = document.getElementById('video-placeholder');
   const micBtn = document.getElementById('toggle-mic');
   const cameraBtn = document.getElementById('toggle-camera');
+  const audioLevelContainer = document.getElementById('audio-level');
+  const audioBars = audioLevelContainer.querySelectorAll('.audio-bar');
 
   let stream = null;
   let micEnabled = true;
   let cameraEnabled = true;
+  let audioContext = null;
+  let audioAnalyzer = null;
 
   navigator.mediaDevices.getUserMedia({ video: true, audio: true })
     .then(s => {
@@ -70,10 +84,53 @@
       video.srcObject = stream;
       video.classList.remove('hidden');
       placeholder.classList.add('hidden');
+      setupAudioAnalyzer();
     })
     .catch(err => {
       placeholder.textContent = 'Camera non disponible';
     });
+
+  function setupAudioAnalyzer() {
+    audioContext = new AudioContext();
+    const source = audioContext.createMediaStreamSource(stream);
+    audioAnalyzer = audioContext.createAnalyser();
+    audioAnalyzer.fftSize = 256;
+    audioAnalyzer.smoothingTimeConstant = 0.5;
+    source.connect(audioAnalyzer);
+    updateAudioLevel();
+  }
+
+  function updateAudioLevel() {
+    if (!audioAnalyzer) {
+      requestAnimationFrame(updateAudioLevel);
+      return;
+    }
+
+    const dataArray = new Uint8Array(audioAnalyzer.frequencyBinCount);
+    audioAnalyzer.getByteFrequencyData(dataArray);
+
+    // Calculate level from voice frequencies
+    const voiceRange = dataArray.slice(0, 32);
+    const sum = voiceRange.reduce((a, b) => a + b, 0);
+    const level = sum / voiceRange.length / 255;
+
+    // Update bars
+    audioBars.forEach((bar, index) => {
+      const threshold = index * 0.1;
+      if (level > threshold && micEnabled) {
+        const height = Math.min(100, 20 + (level * 400));
+        bar.style.height = `${height}%`;
+        bar.classList.remove('bg-gray-600');
+        bar.classList.add('bg-gray-300');
+      } else {
+        bar.style.height = '20%';
+        bar.classList.remove('bg-gray-300');
+        bar.classList.add('bg-gray-600');
+      }
+    });
+
+    requestAnimationFrame(updateAudioLevel);
+  }
 
   micBtn.addEventListener('click', () => {
     if (!stream) return;
