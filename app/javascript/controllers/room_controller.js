@@ -300,7 +300,8 @@ export default class extends Controller {
 
     const micIcon = container.querySelector(".mic-indicator")
     if (micIcon) {
-      const isMuted = !participant.isMicrophoneEnabled
+      const audioPublication = participant.getTrackPublication("microphone")
+      const isMuted = audioPublication?.isMuted === true
       micIcon.classList.toggle("hidden", !isMuted)
     }
   }
@@ -484,12 +485,18 @@ export default class extends Controller {
     // Add each participant to the list
     this.participants.forEach((data) => {
       const participant = data.participant
-      const isMuted = data.isLocal
-        ? !this.room.localParticipant.isMicrophoneEnabled
-        : !participant.isMicrophoneEnabled
-      const isCameraOff = data.isLocal
-        ? !this.room.localParticipant.isCameraEnabled
-        : !participant.isCameraEnabled
+      let isMuted, isCameraOff
+
+      if (data.isLocal) {
+        isMuted = !this.room.localParticipant.isMicrophoneEnabled
+        isCameraOff = !this.room.localParticipant.isCameraEnabled
+      } else {
+        // For remote participants, only show muted if we have the track AND it's muted
+        const audioPublication = participant.getTrackPublication("microphone")
+        const videoPublication = participant.getTrackPublication("camera")
+        isMuted = audioPublication?.isMuted === true
+        isCameraOff = videoPublication?.isMuted === true
+      }
 
       const item = document.createElement("div")
       item.className = "flex items-center justify-between p-2 rounded hover:bg-gray-700"
