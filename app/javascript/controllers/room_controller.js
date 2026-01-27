@@ -5,10 +5,13 @@ export default class extends Controller {
     token: String,
     url: String,
     id: Number,
-    isHost: Boolean
+    isHost: Boolean,
+    recording: Boolean,
+    startUrl: String,
+    stopUrl: String
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]
 
   async connect() {
     // Wait for LiveKit to be loaded
@@ -454,6 +457,46 @@ export default class extends Controller {
     const enabled = this.room.localParticipant.isScreenShareEnabled
     await this.room.localParticipant.setScreenShareEnabled(!enabled)
     this.updateControlButtons()
+  }
+
+  async toggleRecording() {
+    if (!this.hasRecordBtnTarget) return
+
+    const isRecording = this.recordingValue
+    const url = isRecording ? this.stopUrlValue : this.startUrlValue
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
+        }
+      })
+
+      if (response.ok) {
+        this.recordingValue = !isRecording
+        this.updateRecordButton()
+      }
+    } catch (e) {
+      console.error("Recording toggle failed:", e)
+    }
+  }
+
+  updateRecordButton() {
+    if (!this.hasRecordBtnTarget) return
+
+    const isRecording = this.recordingValue
+    const btn = this.recordBtnTarget
+    const svg = btn.querySelector("svg")
+
+    btn.classList.toggle("bg-red-600", isRecording)
+    btn.classList.toggle("hover:bg-red-500", isRecording)
+    btn.classList.toggle("bg-gray-800", !isRecording)
+    btn.classList.toggle("hover:bg-gray-700", !isRecording)
+
+    if (svg) {
+      svg.setAttribute("fill", isRecording ? "currentColor" : "none")
+    }
   }
 
   toggleParticipants() {

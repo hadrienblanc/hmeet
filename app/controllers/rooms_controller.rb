@@ -1,6 +1,6 @@
 class RoomsController < ApplicationController
-  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant]
-  before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant]
+  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant, :start_recording, :stop_recording]
+  before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant, :start_recording, :stop_recording]
 
   def create
     @room = current_user.rooms.create!
@@ -90,6 +90,28 @@ class RoomsController < ApplicationController
 
     broadcast_pending_update
     head :ok
+  end
+
+  def start_recording
+    return head :forbidden unless @room.host?(current_user)
+    return head :conflict if @room.recording?
+
+    @room.start_recording!
+    head :ok
+  rescue StandardError => e
+    Rails.logger.error "Recording failed: #{e.message}"
+    head :service_unavailable
+  end
+
+  def stop_recording
+    return head :forbidden unless @room.host?(current_user)
+    return head :not_found unless @room.recording?
+
+    @room.stop_recording!
+    head :ok
+  rescue StandardError => e
+    Rails.logger.error "Stop recording failed: #{e.message}"
+    head :service_unavailable
   end
 
   private

@@ -20,4 +20,34 @@ class LivekitService
   def self.ws_url
     LIVEKIT_URL
   end
+
+  # Start recording audio for a room
+  def self.start_recording(room_name:)
+    egress_client.start_room_composite_egress(
+      room_name,
+      file: LiveKit::Proto::EncodedFileOutput.new(
+        file_type: LiveKit::Proto::EncodedFileType::OGG,
+        filepath: "/recordings/#{room_name}_{time}.ogg"
+      ),
+      audio_only: true
+    )
+  end
+
+  # Stop a specific recording
+  def self.stop_recording(egress_id:)
+    egress_client.stop_egress(egress_id)
+  end
+
+  # List active recordings for a room
+  def self.list_recordings(room_name:)
+    egress_client.list_egress(room_name: room_name)
+  end
+
+  def self.egress_client
+    @egress_client ||= LiveKit::EgressServiceClient.new(
+      LIVEKIT_HOST,
+      LIVEKIT_API_KEY,
+      LIVEKIT_API_SECRET
+    )
+  end
 end
