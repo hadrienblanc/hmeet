@@ -6,7 +6,7 @@ export default class extends Controller {
     url: String
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]
 
   async connect() {
     const { Room, RoomEvent, VideoPresets } = window.LivekitClient
@@ -30,6 +30,7 @@ export default class extends Controller {
     this.addLocalParticipant()
     this.updateGrid()
     this.updateControlButtons()
+    this.updateParticipantList()
     this.startAudioLevelMonitoring()
   }
 
@@ -47,19 +48,23 @@ export default class extends Controller {
     this.room.on(RoomEvent.ParticipantConnected, (participant) => {
       this.addRemoteParticipant(participant)
       this.updateGrid()
+      this.updateParticipantList()
     })
 
     this.room.on(RoomEvent.ParticipantDisconnected, (participant) => {
       this.removeParticipant(participant.identity)
       this.updateGrid()
+      this.updateParticipantList()
     })
 
     this.room.on(RoomEvent.TrackMuted, (publication, participant) => {
       this.updateParticipantState(participant)
+      this.updateParticipantList()
     })
 
     this.room.on(RoomEvent.TrackUnmuted, (publication, participant) => {
       this.updateParticipantState(participant)
+      this.updateParticipantList()
     })
 
     this.room.on(RoomEvent.LocalTrackPublished, (publication) => {
@@ -406,6 +411,7 @@ export default class extends Controller {
     const enabled = this.room.localParticipant.isMicrophoneEnabled
     await this.room.localParticipant.setMicrophoneEnabled(!enabled)
     this.updateControlButtons()
+    this.updateParticipantList()
 
     // Reset audio analyzer to reconnect with new mic state
     if (this.audioContext) {
@@ -420,12 +426,76 @@ export default class extends Controller {
     await this.room.localParticipant.setCameraEnabled(!enabled)
     this.updateControlButtons()
     this.updateLocalVideo()
+    this.updateParticipantList()
   }
 
   async shareScreen() {
     const enabled = this.room.localParticipant.isScreenShareEnabled
     await this.room.localParticipant.setScreenShareEnabled(!enabled)
     this.updateControlButtons()
+  }
+
+  toggleParticipants() {
+    if (this.hasSidebarTarget) {
+      const isVisible = !this.sidebarTarget.classList.contains("hidden")
+      this.sidebarTarget.classList.toggle("hidden", isVisible)
+
+      if (this.hasParticipantsBtnTarget) {
+        this.participantsBtnTarget.classList.toggle("bg-gray-600", !isVisible)
+        this.participantsBtnTarget.classList.toggle("bg-gray-800", isVisible)
+      }
+
+      if (!isVisible) {
+        this.updateParticipantList()
+      }
+    }
+  }
+
+  updateParticipantList() {
+    if (!this.hasParticipantListTarget) return
+
+    this.participantListTarget.innerHTML = ""
+
+    // Update count
+    if (this.hasParticipantCountTarget) {
+      this.participantCountTarget.textContent = this.participants.size
+    }
+
+    // Add each participant to the list
+    this.participants.forEach((data) => {
+      const participant = data.participant
+      const isMuted = data.isLocal
+        ? !this.room.localParticipant.isMicrophoneEnabled
+        : !participant.isMicrophoneEnabled
+      const isCameraOff = data.isLocal
+        ? !this.room.localParticipant.isCameraEnabled
+        : !participant.isCameraEnabled
+
+      const item = document.createElement("div")
+      item.className = "flex items-center justify-between p-2 rounded hover:bg-gray-700"
+      item.innerHTML = `
+        <span class="text-white text-sm truncate flex-1">${data.name}</span>
+        <div class="flex items-center space-x-1 ml-2">
+          ${isMuted ? `
+            <span class="text-gray-400" title="Micro coupé">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+              </svg>
+            </span>
+          ` : ""}
+          ${isCameraOff ? `
+            <span class="text-gray-400" title="Caméra coupée">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
+              </svg>
+            </span>
+          ` : ""}
+        </div>
+      `
+      this.participantListTarget.appendChild(item)
+    })
   }
 
   disconnect() {
