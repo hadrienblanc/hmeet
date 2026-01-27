@@ -1,0 +1,43 @@
+<div class="min-h-[calc(100vh-73px)] flex items-start justify-center pt-24">
+  <div class="w-full max-w-md text-center space-y-8">
+    <div class="space-y-2">
+      <h1 class="text-2xl font-semibold text-gray-900">Pret a rejoindre ?</h1>
+      <p class="text-gray-500">Room : <span class="font-mono"><%= @room.code %></span></p>
+    </div>
+
+    <div class="bg-gray-900 aspect-video rounded-lg flex items-center justify-center">
+      <video id="local-video" autoplay muted playsinline class="w-full h-full rounded-lg object-cover hidden"></video>
+      <div id="video-placeholder" class="text-gray-500 text-sm">Camera preview</div>
+    </div>
+
+    <div class="flex justify-center space-x-4">
+      <button id="toggle-mic" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+        </svg>
+      </button>
+      <button id="toggle-camera" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+      </button>
+    </div>
+
+    <%= link_to "Rejoindre", room_path(@room), class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md", data: { turbo: false } %>
+  </div>
+</div>
+
+<script type="module">
+  const video = document.getElementById('local-video');
+  const placeholder = document.getElementById('video-placeholder');
+
+  navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    .then(stream => {
+      video.srcObject = stream;
+      video.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+    })
+    .catch(err => {
+      placeholder.textContent = 'Camera non disponible';
+    });
+</script>
