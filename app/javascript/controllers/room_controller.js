@@ -41,6 +41,8 @@ export default class extends Controller {
     setTimeout(() => this.updateParticipantList(), 500)
   }
 
+  // Le script LiveKit CDN peut se charger après Stimulus.
+  // On attend l'événement 'livekit:loaded' déclenché par le onload du script.
   waitForLiveKit() {
     return new Promise((resolve) => {
       if (window.LivekitClient) {
@@ -48,12 +50,7 @@ export default class extends Controller {
         return
       }
 
-      const check = setInterval(() => {
-        if (window.LivekitClient) {
-          clearInterval(check)
-          resolve()
-        }
-      }, 50)
+      window.addEventListener("livekit:loaded", () => resolve(), { once: true })
     })
   }
 
