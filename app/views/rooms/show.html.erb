@@ -5,7 +5,10 @@
      data-room-token-value="<%= @token %>"
      data-room-url-value="<%= @livekit_url %>"
      data-room-id-value="<%= @room.id %>"
-     data-room-is-host-value="<%= @room.host?(current_user) %>">
+     data-room-is-host-value="<%= @room.host?(current_user) %>"
+     data-room-recording-value="<%= @room.recording? %>"
+     data-room-start-url-value="<%= start_recording_room_path(@room) %>"
+     data-room-stop-url-value="<%= stop_recording_room_path(@room) %>">
 
   <!-- Main content -->
   <div class="flex-1 p-4 overflow-hidden flex">
@@ -104,9 +107,6 @@
         <!-- Record button (host only) -->
         <button data-action="click->room#toggleRecording"
                 data-room-target="recordBtn"
-                data-room-recording-value="<%= @room.recording? %>"
-                data-room-start-url-value="<%= start_recording_room_path(@room) %>"
-                data-room-stop-url-value="<%= stop_recording_room_path(@room) %>"
                 type="button"
                 class="p-3 rounded-full <%= @room.recording? ? 'bg-red-600 hover:bg-red-500' : 'bg-gray-800 hover:bg-gray-700' %> text-white">
           <svg class="w-6 h-6" fill="<%= @room.recording? ? 'currentColor' : 'none' %>" stroke="currentColor" viewBox="0 0 24 24">
