@@ -104,11 +104,17 @@
       <button data-action="click->room#toggleParticipants"
               data-room-target="participantsBtn"
               type="button"
-              class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+              class="relative p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
         </svg>
+        <% if @room.host?(current_user) %>
+          <span id="pending-badge"
+                class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center <%= 'hidden' if @room.pending_participants.count == 0 %>">
+            <%= @room.pending_participants.count %>
+          </span>
+        <% end %>
       </button>
 
       <!-- Leave button -->
