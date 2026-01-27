@@ -59,12 +59,19 @@ export default class extends Controller {
       this.updateParticipantState(participant)
     })
 
-    this.room.on(RoomEvent.LocalTrackPublished, () => {
+    this.room.on(RoomEvent.LocalTrackPublished, (publication) => {
+      if (publication.source === "screen_share") {
+        this.addLocalScreenShare(publication.track)
+      }
       this.updateLocalVideo()
       this.updateControlButtons()
     })
 
-    this.room.on(RoomEvent.LocalTrackUnpublished, () => {
+    this.room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+      if (publication.source === "screen_share") {
+        const el = document.getElementById("screen-local")
+        if (el) el.remove()
+      }
       this.updateLocalVideo()
       this.updateControlButtons()
     })
@@ -101,6 +108,12 @@ export default class extends Controller {
   handleTrackSubscribed(track, publication, participant) {
     this.addRemoteParticipant(participant)
 
+    // Screen share track
+    if (track.source === "screen_share") {
+      this.addScreenShare(track, participant)
+      return
+    }
+
     const container = document.getElementById(`participant-${participant.identity}`)
     if (!container) {
       this.updateGrid()
@@ -119,7 +132,68 @@ export default class extends Controller {
     }
   }
 
+  addScreenShare(track, participant) {
+    const screenId = `screen-${participant.identity}`
+    let container = document.getElementById(screenId)
+
+    if (!container) {
+      container = document.createElement("div")
+      container.id = screenId
+      container.className = "relative bg-gray-800 rounded-lg overflow-hidden col-span-2 row-span-2"
+      container.innerHTML = `
+        <div class="video-container w-full h-full"></div>
+        <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
+          ${participant.name || participant.identity} - Partage d'écran
+        </div>
+      `
+      // Insert at the beginning of the grid
+      this.gridTarget.prepend(container)
+    }
+
+    const videoContainer = container.querySelector(".video-container")
+    const element = track.attach()
+    element.classList.add("w-full", "h-full", "object-contain")
+    videoContainer.innerHTML = ""
+    videoContainer.appendChild(element)
+  }
+
+  removeScreenShare(participant) {
+    const screenId = `screen-${participant.identity}`
+    const container = document.getElementById(screenId)
+    if (container) container.remove()
+  }
+
+  addLocalScreenShare(track) {
+    const screenId = "screen-local"
+    let container = document.getElementById(screenId)
+
+    if (!container) {
+      container = document.createElement("div")
+      container.id = screenId
+      container.className = "relative bg-gray-800 rounded-lg overflow-hidden col-span-2 row-span-2"
+      container.innerHTML = `
+        <div class="video-container w-full h-full"></div>
+        <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded">
+          Vous - Partage d'écran
+        </div>
+      `
+      this.gridTarget.prepend(container)
+    }
+
+    const videoContainer = container.querySelector(".video-container")
+    const element = track.attach()
+    element.classList.add("w-full", "h-full", "object-contain")
+    videoContainer.innerHTML = ""
+    videoContainer.appendChild(element)
+  }
+
   handleTrackUnsubscribed(track, publication, participant) {
+    // Screen share ended
+    if (track.source === "screen_share") {
+      this.removeScreenShare(participant)
+      return
+    }
+
     if (track.kind === "video") {
       const container = document.getElementById(`participant-${participant.identity}`)
       if (container) {
@@ -199,14 +273,10 @@ export default class extends Controller {
     container.id = `participant-${data.identity}`
     container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center"
 
-    const initial = (data.name || "?")[0].toUpperCase()
-
     container.innerHTML = `
       <div class="video-container absolute inset-0"></div>
       <div class="avatar-placeholder flex items-center justify-center">
-        <div class="w-16 h-16 rounded-full bg-gray-700 flex items-center justify-center text-white text-2xl font-semibold">
-          ${initial}
-        </div>
+        <span class="text-white text-lg">${data.name}</span>
       </div>
       <div class="absolute bottom-2 left-2 flex items-center space-x-2">
         <span class="text-white text-sm bg-black/50 px-2 py-1 rounded">${data.name}</span>
@@ -241,13 +311,13 @@ export default class extends Controller {
     const screenEnabled = this.room.localParticipant.isScreenShareEnabled
 
     if (this.hasMicBtnTarget) {
-      this.micBtnTarget.classList.toggle("bg-red-600", !micEnabled)
-      this.micBtnTarget.classList.toggle("bg-gray-800", micEnabled)
+      this.micBtnTarget.querySelector(".icon-on")?.classList.toggle("hidden", !micEnabled)
+      this.micBtnTarget.querySelector(".icon-off")?.classList.toggle("hidden", micEnabled)
     }
 
     if (this.hasCameraBtnTarget) {
-      this.cameraBtnTarget.classList.toggle("bg-red-600", !cameraEnabled)
-      this.cameraBtnTarget.classList.toggle("bg-gray-800", cameraEnabled)
+      this.cameraBtnTarget.querySelector(".icon-on")?.classList.toggle("hidden", !cameraEnabled)
+      this.cameraBtnTarget.querySelector(".icon-off")?.classList.toggle("hidden", cameraEnabled)
     }
 
     if (this.hasScreenBtnTarget) {
