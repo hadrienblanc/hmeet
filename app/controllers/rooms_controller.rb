@@ -23,6 +23,7 @@ class RoomsController < ApplicationController
 
   def waiting
     @participant = find_or_create_participant
+    return if @participant.nil? # Already redirected
 
     # Store participant id in session for guests
     session["participant_#{@room.id}"] = @participant.id
@@ -103,11 +104,17 @@ class RoomsController < ApplicationController
         p.status = :pending
       end
     else
-      # Guest participant - check session or create new
+      # Guest participant - check session first
       participant_id = session["participant_#{@room.id}"]
       if participant_id
         participant = @room.participants.find_by(id: participant_id)
         return participant if participant
+      end
+
+      # Need guest_name to create new participant
+      if params[:guest_name].blank?
+        redirect_to lobby_room_path(@room), alert: "Veuillez entrer votre nom"
+        return nil
       end
 
       # Create new guest participant
