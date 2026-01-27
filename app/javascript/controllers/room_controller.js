@@ -11,6 +11,9 @@ export default class extends Controller {
   static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]
 
   async connect() {
+    // Wait for LiveKit to be loaded
+    await this.waitForLiveKit()
+
     const { Room, RoomEvent, VideoPresets } = window.LivekitClient
 
     this.room = new Room({
@@ -36,6 +39,22 @@ export default class extends Controller {
 
     // Update participant list after connection is stable
     setTimeout(() => this.updateParticipantList(), 500)
+  }
+
+  waitForLiveKit() {
+    return new Promise((resolve) => {
+      if (window.LivekitClient) {
+        resolve()
+        return
+      }
+
+      const check = setInterval(() => {
+        if (window.LivekitClient) {
+          clearInterval(check)
+          resolve()
+        }
+      }, 50)
+    })
   }
 
   setupEventListeners() {
