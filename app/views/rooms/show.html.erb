@@ -132,7 +132,9 @@
 
 
 <script>
-  function acceptParticipant(participantId) {
+  function acceptParticipant(participantId, button) {
+    const row = button.closest('[data-participant-id]')
+
     fetch('<%= accept_participant_room_path(@room) %>', {
       method: 'POST',
       headers: {
@@ -140,10 +142,17 @@
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: `participant_id=${participantId}`
-    });
+    }).then(response => {
+      if (response.ok && row) {
+        row.remove()
+        updatePendingCount()
+      }
+    })
   }
 
-  function rejectParticipant(participantId) {
+  function rejectParticipant(participantId, button) {
+    const row = button.closest('[data-participant-id]')
+
     fetch('<%= reject_participant_room_path(@room) %>', {
       method: 'POST',
       headers: {
@@ -151,6 +160,19 @@
         'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: `participant_id=${participantId}`
-    });
+    }).then(response => {
+      if (response.ok && row) {
+        row.remove()
+        updatePendingCount()
+      }
+    })
+  }
+
+  function updatePendingCount() {
+    const container = document.getElementById('pending_participants')
+    const rows = container?.querySelectorAll('[data-participant-id]') || []
+    if (rows.length === 0 && container) {
+      container.innerHTML = '<p class="text-gray-400 text-sm text-center py-2">Aucune demande en attente</p>'
+    }
   }
 </script>
