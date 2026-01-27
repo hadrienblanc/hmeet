@@ -2,6 +2,7 @@ class Room < ApplicationRecord
   belongs_to :user
   has_many :participants, dependent: :destroy
   has_many :users, through: :participants
+  has_many :recordings, dependent: :destroy
 
   validates :code, presence: true, uniqueness: true
 
@@ -32,23 +33,44 @@ class Room < ApplicationRecord
   end
 
   def recording?
-    egress_id.present?
+    current_recording.present?
+  end
+
+  def current_recording
+    recordings.recording.first
   end
 
   def start_recording!
-    return if recording?
+    return current_recording if recording?
 
     response = LivekitService.start_recording(room_name: code)
-    update!(egress_id: response.egress_id)
-    response
+    recordings.create!(
+      egress_id: response.egress_id,
+      status: :recording,
+      started_at: Time.current
+    )
   end
 
   def stop_recording!
-    return unless recording?
+    rec = current_recording
+    return unless rec
 
-    response = LivekitService.stop_recording(egress_id: egress_id)
-    update!(egress_id: nil)
-    response
+    response = LivekitService.stop_recording(egress_id: rec.egress_id)
+
+    # Extract file path from response
+    file_path = response.file&.filename || "#{code}_#{rec.started_at.to_i}.ogg"
+
+    rec.update!(
+      status: :processing,
+      ended_at: Time.current,
+      file_path: file_path,
+      duration: (Time.current - rec.started_at).to_i
+    )
+
+    # Enqueue transcription job (will be implemented in 3.2)
+    # TranscribeJob.perform_later(rec.id)
+
+    rec
   end
 
   private

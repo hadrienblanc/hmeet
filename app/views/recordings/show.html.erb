@@ -1,0 +1,42 @@
+<div class="min-h-[calc(100vh-73px)] max-w-3xl mx-auto px-4 py-8">
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold text-gray-900">Enregistrement</h1>
+        <p class="text-gray-500 text-sm">
+          <%= @recording.started_at.strftime("%d/%m/%Y %H:%M") %>
+          <% if @recording.duration_formatted %>
+            - <%= @recording.duration_formatted %>
+          <% end %>
+        </p>
+      </div>
+      <%= link_to "Retour", room_recordings_path(@room), class: "text-gray-500 hover:text-gray-700 text-sm" %>
+    </div>
+
+    <% if @recording.transcript.present? %>
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription</h2>
+        <div class="prose prose-gray max-w-none">
+          <p class="text-gray-700 whitespace-pre-wrap"><%= @recording.transcript %></p>
+        </div>
+      </div>
+    <% elsif @recording.processing? %>
+      <div class="border border-gray-200 rounded-lg p-6 text-center">
+        <div class="animate-pulse">
+          <svg class="w-12 h-12 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <p class="mt-4 text-gray-500">Transcription en cours...</p>
+      </div>
+    <% elsif @recording.failed? %>
+      <div class="border border-red-200 bg-red-50 rounded-lg p-6 text-center">
+        <p class="text-red-600">La transcription a echoue</p>
+      </div>
+    <% else %>
+      <div class="border border-gray-200 rounded-lg p-6 text-center">
+        <p class="text-gray-500">Transcription non disponible</p>
+      </div>
+    <% end %>
+  </div>
+</div>

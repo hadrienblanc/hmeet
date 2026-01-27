@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_27_213844) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_27_214153) do
   create_table "participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id"
@@ -24,6 +24,20 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_213844) do
     t.index ["room_id", "status"], name: "index_participants_on_room_id_and_status"
     t.index ["room_id"], name: "index_participants_on_room_id"
     t.index ["user_id"], name: "index_participants_on_user_id"
+  end
+
+  create_table "recordings", force: :cascade do |t|
+    t.integer "room_id", null: false
+    t.string "egress_id"
+    t.string "file_path"
+    t.text "transcript"
+    t.integer "status"
+    t.datetime "started_at"
+    t.datetime "ended_at"
+    t.integer "duration"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["room_id"], name: "index_recordings_on_room_id"
   end
 
   create_table "rooms", force: :cascade do |t|
@@ -53,5 +67,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_213844) do
 
   add_foreign_key "participants", "rooms"
   add_foreign_key "participants", "users"
+  add_foreign_key "recordings", "rooms"
   add_foreign_key "rooms", "users"
 end

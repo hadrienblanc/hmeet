@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       post :start_recording
       post :stop_recording
     end
+    resources :recordings, only: [:index, :show]
   end
 
   get "join", to: "rooms#join", as: :join_room
