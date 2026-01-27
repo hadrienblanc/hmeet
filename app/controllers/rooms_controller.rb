@@ -1,5 +1,5 @@
 class RoomsController < ApplicationController
-  before_action :authenticate_user!
+  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant]
   before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant]
 
   def create
@@ -22,9 +22,10 @@ class RoomsController < ApplicationController
   end
 
   def waiting
-    @participant = @room.participants.find_or_create_by(user: current_user) do |p|
-      p.status = :pending
-    end
+    @participant = find_or_create_participant
+
+    # Store participant id in session for guests
+    session["participant_#{@room.id}"] = @participant.id
 
     # If already accepted, redirect to room
     if @participant.accepted?
@@ -39,7 +40,7 @@ class RoomsController < ApplicationController
   end
 
   def show
-    @participant = @room.participants.find_by(user: current_user)
+    @participant = find_current_participant
 
     # Must be accepted to join
     unless @participant&.accepted?
@@ -49,8 +50,8 @@ class RoomsController < ApplicationController
 
     @token = LivekitService.create_token(
       room_name: @room.code,
-      participant_name: current_user.email,
-      participant_identity: current_user.id.to_s
+      participant_name: @participant.display_name,
+      participant_identity: "participant_#{@participant.id}"
     )
     @livekit_url = LivekitService.ws_url
     render layout: "room"
@@ -64,7 +65,7 @@ class RoomsController < ApplicationController
 
     # Notify the waiting participant
     Turbo::StreamsChannel.broadcast_replace_to(
-      "waiting_room_#{@room.id}_#{participant.user_id}",
+      "waiting_room_#{@room.id}_#{participant.id}",
       target: "waiting_status",
       partial: "rooms/accepted"
     )
@@ -81,7 +82,7 @@ class RoomsController < ApplicationController
 
     # Notify the waiting participant
     Turbo::StreamsChannel.broadcast_replace_to(
-      "waiting_room_#{@room.id}_#{participant.user_id}",
+      "waiting_room_#{@room.id}_#{participant.id}",
       target: "waiting_status",
       partial: "rooms/rejected"
     )
@@ -94,6 +95,33 @@ class RoomsController < ApplicationController
 
   def set_room
     @room = Room.find(params[:id])
+  end
+
+  def find_or_create_participant
+    if user_signed_in?
+      @room.participants.find_or_create_by(user: current_user) do |p|
+        p.status = :pending
+      end
+    else
+      # Guest participant - check session or create new
+      participant_id = session["participant_#{@room.id}"]
+      if participant_id
+        participant = @room.participants.find_by(id: participant_id)
+        return participant if participant
+      end
+
+      # Create new guest participant
+      @room.participants.create!(guest_name: params[:guest_name], status: :pending)
+    end
+  end
+
+  def find_current_participant
+    if user_signed_in?
+      @room.participants.find_by(user: current_user)
+    else
+      participant_id = session["participant_#{@room.id}"]
+      @room.participants.find_by(id: participant_id) if participant_id
+    end
   end
 
   def broadcast_pending_update

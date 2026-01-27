@@ -1,4 +1,4 @@
-<%= turbo_stream_from "waiting_room_#{@room.id}_#{current_user.id}" %>
+<%= turbo_stream_from "waiting_room_#{@room.id}_#{@participant.id}" %>
 
 <div class="min-h-[calc(100vh-73px)] flex items-start justify-center pt-24">
   <div class="w-full max-w-md text-center space-y-8">
