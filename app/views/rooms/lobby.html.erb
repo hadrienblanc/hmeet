@@ -23,7 +23,26 @@
       </button>
     </div>
 
-    <%= link_to "Rejoindre", waiting_room_path(@room), class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md", data: { turbo: false } %>
+    <% if user_signed_in? %>
+      <div class="space-y-2">
+        <p class="text-gray-600 text-sm">Connecte en tant que <%= current_user.email %></p>
+        <%= link_to "Rejoindre", waiting_room_path(@room), class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md", data: { turbo: false } %>
+      </div>
+    <% else %>
+      <%= form_with url: waiting_room_path(@room), method: :get, local: true, class: "space-y-4" do |f| %>
+        <div>
+          <input type="text" name="guest_name" required
+                 placeholder="Votre nom"
+                 class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-400">
+        </div>
+        <button type="submit" class="w-full bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md">
+          Rejoindre en tant qu'invite
+        </button>
+      <% end %>
+      <p class="text-gray-500 text-sm">
+        ou <%= link_to "connectez-vous", new_user_session_path, class: "underline hover:text-gray-700" %> pour creer des reunions
+      </p>
+    <% end %>
   </div>
 </div>
 

@@ -2,7 +2,12 @@
   <div class="space-y-2">
     <% room.pending_participants.includes(:user).each do |participant| %>
       <div class="flex items-center justify-between p-2 bg-gray-700 rounded">
-        <span class="text-white text-sm truncate"><%= participant.user.email %></span>
+        <div class="flex items-center space-x-2 truncate">
+          <span class="text-white text-sm truncate"><%= participant.display_name %></span>
+          <% if participant.guest? %>
+            <span class="text-gray-400 text-xs">(invite)</span>
+          <% end %>
+        </div>
         <div class="flex items-center space-x-2 ml-2">
           <button onclick="acceptParticipant(<%= participant.id %>)"
                   class="p-1 text-green-400 hover:text-green-300" title="Accepter">
