@@ -1,13 +1,15 @@
 services:
   livekit:
     image: livekit/livekit-server:latest
-    command: --dev --bind 0.0.0.0
+    command: --config /etc/livekit.yaml
     ports:
       - "7880:7880"   # HTTP/WebSocket
       - "7881:7881"   # RTC (TCP)
       - "7882:7882/udp" # RTC (UDP)
-    environment:
-      LIVEKIT_KEYS: "devkey: secret"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    depends_on:
+      - redis
     networks:
       - livekit-net
 
