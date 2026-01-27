@@ -32,8 +32,10 @@ export default class extends Controller {
     this.addLocalParticipant()
     this.updateGrid()
     this.updateControlButtons()
-    this.updateParticipantList()
     this.startAudioLevelMonitoring()
+
+    // Update participant list after connection is stable
+    setTimeout(() => this.updateParticipantList(), 500)
   }
 
   setupEventListeners() {
@@ -454,14 +456,14 @@ export default class extends Controller {
   }
 
   updateParticipantList() {
-    if (!this.hasParticipantListTarget) return
-
-    this.participantListTarget.innerHTML = ""
-
-    // Update count
+    // Always update count even if sidebar is hidden
     if (this.hasParticipantCountTarget) {
       this.participantCountTarget.textContent = this.participants.size
     }
+
+    if (!this.hasParticipantListTarget) return
+
+    this.participantListTarget.innerHTML = ""
 
     // Add each participant to the list
     this.participants.forEach((data) => {
