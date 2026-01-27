@@ -132,11 +132,20 @@ class RoomsController < ApplicationController
   end
 
   def broadcast_pending_update
+    pending_count = @room.pending_participants.count
+
     Turbo::StreamsChannel.broadcast_replace_to(
       "room_#{@room.id}_pending",
       target: "pending_participants",
       partial: "rooms/pending_participants",
       locals: { room: @room }
+    )
+
+    # Update notification badge
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "room_#{@room.id}_pending",
+      target: "pending-badge",
+      html: %(<span id="pending-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center #{pending_count == 0 ? 'hidden' : ''}">#{pending_count}</span>)
     )
   end
 end
