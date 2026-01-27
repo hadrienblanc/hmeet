@@ -1,0 +1,23 @@
+# LiveKit Egress Configuration
+# https://docs.livekit.io/egress/
+
+api_key: devkey
+api_secret: secret
+ws_url: ws://livekit:7880
+
+# Enable health check
+health_port: 9090
+
+# Logging
+log_level: info
+
+# File output configuration
+file_output:
+  local:
+    directory: /recordings
+
+# Template for room composite (optional customization)
+room_composite:
+  audio_codec: opus
+  audio_bitrate: 128
+  audio_frequency: 48000

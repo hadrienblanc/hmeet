@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_27_205944) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_27_213844) do
   create_table "participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id"
@@ -34,6 +34,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_205944) do
     t.integer "user_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "egress_id"
     t.index ["code"], name: "index_rooms_on_code", unique: true
     t.index ["user_id"], name: "index_rooms_on_user_id"
   end

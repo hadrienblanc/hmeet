@@ -8,3 +8,17 @@ services:
       - "7882:7882/udp" # RTC (UDP)
     environment:
       LIVEKIT_KEYS: "devkey: secret"
+
+  egress:
+    image: livekit/egress:latest
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    volumes:
+      - ./egress.yaml:/etc/egress.yaml:ro
+      - ./storage/recordings:/recordings
+    depends_on:
+      - livekit
+    # Egress needs access to the host network to reach livekit
+    # In production, use proper networking
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -7,6 +7,8 @@ Rails.application.routes.draw do
       get :waiting
       post :accept_participant
       post :reject_participant
+      post :start_recording
+      post :stop_recording
     end
   end
 

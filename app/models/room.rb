@@ -31,6 +31,26 @@ class Room < ApplicationRecord
     participants.accepted
   end
 
+  def recording?
+    egress_id.present?
+  end
+
+  def start_recording!
+    return if recording?
+
+    response = LivekitService.start_recording(room_name: code)
+    update!(egress_id: response.egress_id)
+    response
+  end
+
+  def stop_recording!
+    return unless recording?
+
+    response = LivekitService.stop_recording(egress_id: egress_id)
+    update!(egress_id: nil)
+    response
+  end
+
   private
 
   def generate_code
