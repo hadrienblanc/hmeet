@@ -112,10 +112,10 @@ export default class extends Controller {
           const height = Math.min(100, 20 + (level * 400))
           bar.style.height = `${height}%`
           bar.classList.remove("bg-gray-600")
-          bar.classList.add("bg-green-500")
+          bar.classList.add("bg-gray-300")
         } else {
           bar.style.height = "20%"
-          bar.classList.remove("bg-green-500")
+          bar.classList.remove("bg-gray-300")
           bar.classList.add("bg-gray-600")
         }
       })
