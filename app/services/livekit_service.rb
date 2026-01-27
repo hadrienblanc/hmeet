@@ -23,14 +23,11 @@ class LivekitService
 
   # Start recording audio for a room
   def self.start_recording(room_name:)
-    egress_client.start_room_composite_egress(
-      room_name,
-      file: LiveKit::Proto::EncodedFileOutput.new(
-        file_type: LiveKit::Proto::EncodedFileType::OGG,
-        filepath: "/recordings/#{room_name}_{time}.ogg"
-      ),
-      audio_only: true
+    output = LiveKit::Proto::EncodedFileOutput.new(
+      file_type: LiveKit::Proto::EncodedFileType::OGG,
+      filepath: "/recordings/#{room_name}_{time}.ogg"
     )
+    egress_client.start_room_composite_egress(room_name, output, audio_only: true)
   end
 
   # Stop a specific recording
