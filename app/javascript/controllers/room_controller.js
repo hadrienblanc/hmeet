@@ -3,7 +3,9 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static values = {
     token: String,
-    url: String
+    url: String,
+    id: Number,
+    isHost: Boolean
   }
 
   static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]

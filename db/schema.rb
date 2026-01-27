@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_27_193806) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_27_203613) do
   create_table "participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id", null: false
@@ -18,6 +18,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_193806) do
     t.datetime "left_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "status", default: 0, null: false
+    t.boolean "host", default: false, null: false
+    t.index ["room_id", "status"], name: "index_participants_on_room_id_and_status"
     t.index ["room_id"], name: "index_participants_on_room_id"
     t.index ["user_id"], name: "index_participants_on_user_id"
   end

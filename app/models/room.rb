@@ -15,6 +15,22 @@ class Room < ApplicationRecord
     ended_at.present?
   end
 
+  def host
+    participants.hosts.first
+  end
+
+  def host?(user)
+    participants.hosts.exists?(user: user)
+  end
+
+  def pending_participants
+    participants.pending
+  end
+
+  def accepted_participants
+    participants.accepted
+  end
+
   private
 
   def generate_code

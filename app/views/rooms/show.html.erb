@@ -1,7 +1,11 @@
+<%= turbo_stream_from "room_#{@room.id}_pending" if @room.host?(current_user) %>
+
 <div class="h-screen bg-gray-900 flex flex-col"
      data-controller="room"
      data-room-token-value="<%= @token %>"
-     data-room-url-value="<%= @livekit_url %>">
+     data-room-url-value="<%= @livekit_url %>"
+     data-room-id-value="<%= @room.id %>"
+     data-room-is-host-value="<%= @room.host?(current_user) %>">
 
   <!-- Main content -->
   <div class="flex-1 p-4 overflow-hidden flex">
@@ -14,6 +18,16 @@
 
     <!-- Participants sidebar (hidden by default) -->
     <div data-room-target="sidebar" class="hidden w-64 ml-4 bg-gray-800 rounded-lg overflow-hidden flex flex-col">
+      <% if @room.host?(current_user) %>
+        <!-- Pending participants (host only) -->
+        <div class="p-3 border-b border-gray-700">
+          <h3 class="text-white font-medium text-sm">En attente</h3>
+        </div>
+        <div id="pending_participants" class="p-2 border-b border-gray-700">
+          <%= render "rooms/pending_participants", room: @room %>
+        </div>
+      <% end %>
+
       <div class="p-3 border-b border-gray-700">
         <h3 class="text-white font-medium">Participants (<span data-room-target="participantCount">0</span>)</h3>
       </div>
@@ -117,3 +131,27 @@
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.js"></script>
+
+<script>
+  function acceptParticipant(participantId) {
+    fetch('<%= accept_participant_room_path(@room) %>', {
+      method: 'POST',
+      headers: {
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: `participant_id=${participantId}`
+    });
+  }
+
+  function rejectParticipant(participantId) {
+    fetch('<%= reject_participant_room_path(@room) %>', {
+      method: 'POST',
+      headers: {
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: `participant_id=${participantId}`
+    });
+  }
+</script>

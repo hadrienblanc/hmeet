@@ -1,0 +1,20 @@
+<%= turbo_stream_from "waiting_room_#{@room.id}_#{current_user.id}" %>
+
+<div class="min-h-[calc(100vh-73px)] flex items-start justify-center pt-24">
+  <div class="w-full max-w-md text-center space-y-8">
+    <div id="waiting_status">
+      <div class="space-y-4">
+        <div class="animate-pulse">
+          <svg class="w-16 h-16 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-semibold text-gray-900">En attente d'approbation</h1>
+        <p class="text-gray-500">L'hote de la reunion doit vous accepter pour rejoindre.</p>
+        <p class="text-gray-400 text-sm">Room : <span class="font-mono"><%= @room.code %></span></p>
+      </div>
+    </div>
+
+    <%= link_to "Annuler", root_path, class: "inline-block text-gray-500 hover:text-gray-700 text-sm" %>
+  </div>
+</div>

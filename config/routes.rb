@@ -1,9 +1,12 @@
 Rails.application.routes.draw do
   devise_for :users
 
-  resources :rooms, only: [ :create, :show ] do
+  resources :rooms, only: [:create, :show] do
     member do
       get :lobby
+      get :waiting
+      post :accept_participant
+      post :reject_participant
     end
   end
 
