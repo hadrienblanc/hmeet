@@ -1,0 +1,25 @@
+<% if room.pending_participants.any? %>
+  <div class="space-y-2">
+    <% room.pending_participants.includes(:user).each do |participant| %>
+      <div class="flex items-center justify-between p-2 bg-gray-700 rounded">
+        <span class="text-white text-sm truncate"><%= participant.user.email %></span>
+        <div class="flex items-center space-x-2 ml-2">
+          <button onclick="acceptParticipant(<%= participant.id %>)"
+                  class="p-1 text-green-400 hover:text-green-300" title="Accepter">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+          </button>
+          <button onclick="rejectParticipant(<%= participant.id %>)"
+                  class="p-1 text-red-400 hover:text-red-300" title="Refuser">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-gray-400 text-sm text-center py-2">Aucune demande en attente</p>
+<% end %>
