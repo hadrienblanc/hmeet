@@ -71,8 +71,7 @@ class Room < ApplicationRecord
       duration: (Time.current - rec.started_at).to_i
     )
 
-    # Enqueue transcription job (will be implemented in 3.2)
-    # TranscribeJob.perform_later(rec.id)
+    TranscribeRecordingJob.perform_later(rec.id)
 
     rec
   end
