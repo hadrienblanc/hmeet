@@ -1,6 +1,6 @@
 <%= turbo_stream_from "room_#{@room.id}_pending" if @room.host?(current_user) %>
 
-<div class="h-screen bg-gray-900 flex flex-col"
+<div class="h-screen bg-gray-900 flex flex-col relative"
      data-controller="room"
      data-room-token-value="<%= @token %>"
      data-room-url-value="<%= @livekit_url %>"
@@ -8,7 +8,9 @@
      data-room-is-host-value="<%= @room.host?(current_user) %>"
      data-room-recording-value="<%= @room.recording? %>"
      data-room-start-url-value="<%= start_recording_room_path(@room) %>"
-     data-room-stop-url-value="<%= stop_recording_room_path(@room) %>">
+     data-room-stop-url-value="<%= stop_recording_room_path(@room) %>"
+     data-room-code-value="<%= @room.code %>"
+     data-room-participant-id-value="<%= @participant&.id %>">
 
   <!-- Main content -->
   <div class="flex-1 p-4 overflow-hidden flex">
@@ -37,6 +39,14 @@
       <div data-room-target="participantList" class="flex-1 overflow-y-auto p-2 space-y-1">
         <!-- Participant items will be added dynamically -->
       </div>
+    </div>
+  </div>
+
+  <!-- Captions overlay -->
+  <div data-room-target="captions" class="absolute bottom-24 left-1/2 -translate-x-1/2 max-w-2xl w-full px-4 pointer-events-none">
+    <div class="bg-black/70 rounded-lg p-3 text-center hidden" data-room-target="captionBox">
+      <span data-room-target="captionSpeaker" class="text-blue-400 font-medium text-sm"></span>
+      <span data-room-target="captionText" class="text-white text-lg ml-2"></span>
     </div>
   </div>
 

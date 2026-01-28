@@ -13,9 +13,27 @@
       <%= link_to "Retour", room_recordings_path(@room), class: "text-gray-500 hover:text-gray-700 text-sm" %>
     </div>
 
+    <% live_segments = @recording.transcript_segments.live.chronological %>
+    <% if live_segments.any? %>
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription Live</h2>
+        <div class="space-y-3">
+          <% live_segments.each do |segment| %>
+            <div class="flex gap-3">
+              <span class="text-gray-400 text-sm font-mono w-12 flex-shrink-0"><%= segment.timestamp_formatted %></span>
+              <div>
+                <span class="text-blue-600 font-medium text-sm"><%= segment.speaker_name %>:</span>
+                <span class="text-gray-700"><%= segment.text %></span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
     <% if @recording.transcript.present? %>
       <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription</h2>
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription Whisper</h2>
         <div class="prose prose-gray max-w-none">
           <p class="text-gray-700 whitespace-pre-wrap"><%= @recording.transcript %></p>
         </div>
@@ -27,15 +45,17 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
         </div>
-        <p class="mt-4 text-gray-500">Transcription en cours...</p>
+        <p class="mt-4 text-gray-500">Transcription Whisper en cours...</p>
       </div>
     <% elsif @recording.failed? %>
       <div class="border border-red-200 bg-red-50 rounded-lg p-6 text-center">
-        <p class="text-red-600">La transcription a echoue</p>
+        <p class="text-red-600">La transcription Whisper a echoue</p>
       </div>
-    <% else %>
+    <% end %>
+
+    <% if live_segments.empty? && @recording.transcript.blank? && !@recording.processing? && !@recording.failed? %>
       <div class="border border-gray-200 rounded-lg p-6 text-center">
-        <p class="text-gray-500">Transcription non disponible</p>
+        <p class="text-gray-500">Aucune transcription disponible</p>
       </div>
     <% end %>
   </div>
