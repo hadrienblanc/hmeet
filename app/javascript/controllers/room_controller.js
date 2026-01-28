@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import consumer from "channels/consumer"
 
 export default class extends Controller {
   static values = {
@@ -8,10 +9,12 @@ export default class extends Controller {
     isHost: Boolean,
     recording: Boolean,
     startUrl: String,
-    stopUrl: String
+    stopUrl: String,
+    code: String,
+    participantId: Number
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn", "captions", "captionBox", "captionSpeaker", "captionText"]
 
   async connect() {
     // Wait for LiveKit to be loaded
@@ -42,6 +45,10 @@ export default class extends Controller {
 
     // Update participant list after connection is stable
     setTimeout(() => this.updateParticipantList(), 500)
+
+    // Setup transcription
+    this.setupTranscriptionChannel()
+    this.setupSpeechRecognition()
   }
 
   // Le script LiveKit CDN peut se charger après Stimulus.
@@ -476,6 +483,13 @@ export default class extends Controller {
       if (response.ok) {
         this.recordingValue = !isRecording
         this.updateRecordButton()
+
+        // Start/stop speech recognition with recording
+        if (this.recordingValue) {
+          this.startSpeechRecognition()
+        } else {
+          this.stopSpeechRecognition()
+        }
       }
     } catch (e) {
       console.error("Recording toggle failed:", e)
@@ -568,8 +582,110 @@ export default class extends Controller {
     })
   }
 
+  setupTranscriptionChannel() {
+    this.transcriptionChannel = consumer.subscriptions.create(
+      { channel: "TranscriptionChannel", room_code: this.codeValue },
+      {
+        received: (data) => {
+          if (data.type === "segment") {
+            this.showCaption(data.speaker, data.text)
+          }
+        }
+      }
+    )
+  }
+
+  setupSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      console.warn("Speech recognition not supported")
+      return
+    }
+
+    this.recognition = new SpeechRecognition()
+    this.recognition.continuous = true
+    this.recognition.interimResults = true
+    this.recognition.lang = "fr-FR"
+
+    this.recordingStartTime = null
+
+    this.recognition.onresult = (event) => {
+      if (!this.recordingValue) return
+
+      const result = event.results[event.results.length - 1]
+      if (result.isFinal) {
+        const text = result[0].transcript.trim()
+        if (text && this.transcriptionChannel) {
+          const startedAt = this.recordingStartTime
+            ? (Date.now() - this.recordingStartTime) / 1000
+            : 0
+
+          this.transcriptionChannel.perform("send_segment", {
+            participant_id: this.participantIdValue,
+            text: text,
+            started_at: startedAt
+          })
+        }
+      }
+    }
+
+    this.recognition.onerror = (event) => {
+      if (event.error !== "no-speech") {
+        console.warn("Speech recognition error:", event.error)
+      }
+    }
+
+    this.recognition.onend = () => {
+      // Restart if still recording
+      if (this.recordingValue && this.recognition) {
+        setTimeout(() => {
+          try {
+            this.recognition.start()
+          } catch (e) {
+            // Already started
+          }
+        }, 100)
+      }
+    }
+  }
+
+  startSpeechRecognition() {
+    if (!this.recognition) return
+    this.recordingStartTime = Date.now()
+    try {
+      this.recognition.start()
+    } catch (e) {
+      // Already started
+    }
+  }
+
+  stopSpeechRecognition() {
+    if (!this.recognition) return
+    try {
+      this.recognition.stop()
+    } catch (e) {
+      // Already stopped
+    }
+  }
+
+  showCaption(speaker, text) {
+    if (!this.hasCaptionBoxTarget) return
+
+    this.captionSpeakerTarget.textContent = speaker + ":"
+    this.captionTextTarget.textContent = text
+    this.captionBoxTarget.classList.remove("hidden")
+
+    // Hide after 5 seconds
+    clearTimeout(this.captionTimeout)
+    this.captionTimeout = setTimeout(() => {
+      this.captionBoxTarget.classList.add("hidden")
+    }, 5000)
+  }
+
   disconnect() {
     this.stopAudioLevelMonitoring()
+    this.stopSpeechRecognition()
+    this.transcriptionChannel?.unsubscribe()
     this.room?.disconnect()
   }
 
