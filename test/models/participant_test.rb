@@ -1,0 +1,58 @@
+require "test_helper"
+
+class ParticipantTest < ActiveSupport::TestCase
+  fixtures :users, :rooms, :participants
+
+  setup do
+    @room = rooms(:one)
+    @user = users(:one)
+  end
+
+  test "status enum" do
+    participant = Participant.new(room: @room, user: @user, status: :pending)
+    assert participant.pending?
+
+    participant.status = :accepted
+    assert participant.accepted?
+
+    participant.status = :rejected
+    assert participant.rejected?
+  end
+
+  test "display_name returns email for user" do
+    participant = participants(:host_one)
+    assert_equal @user.email, participant.display_name
+  end
+
+  test "display_name returns guest_name for guest" do
+    participant = participants(:guest_one)
+    assert_equal "Guest User", participant.display_name
+  end
+
+  test "guest? returns true for guest participant" do
+    participant = participants(:guest_one)
+    assert participant.guest?
+  end
+
+  test "guest? returns false for user participant" do
+    participant = participants(:host_one)
+    assert_not participant.guest?
+  end
+
+  test "requires guest_name when no user" do
+    participant = Participant.new(room: @room, status: :pending)
+    assert_not participant.valid?
+    assert_includes participant.errors[:guest_name], "can't be blank"
+  end
+
+  test "does not require guest_name when user present" do
+    participant = Participant.new(room: @room, user: users(:two), status: :pending)
+    assert participant.valid?
+  end
+
+  test "hosts scope" do
+    hosts = @room.participants.hosts
+    assert_equal 1, hosts.count
+    assert hosts.first.host?
+  end
+end
