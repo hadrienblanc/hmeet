@@ -1,0 +1,11 @@
+host_one:
+  room: one
+  user: one
+  host: true
+  status: 1
+
+guest_one:
+  room: one
+  guest_name: Guest User
+  host: false
+  status: 1
