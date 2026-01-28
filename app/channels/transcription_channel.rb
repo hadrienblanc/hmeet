@@ -1,7 +1,7 @@
 class TranscriptionChannel < ApplicationCable::Channel
   def subscribed
     @room = Room.find_by(code: params[:room_code])
-    reject unless @room
+    return reject unless @room
 
     stream_from "transcription_#{@room.code}"
   end
