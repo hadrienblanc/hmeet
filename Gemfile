@@ -57,3 +57,4 @@ group :development do
 end
 gem "devise"
 gem "livekit-server-sdk"
+gem "ruby-openai"
