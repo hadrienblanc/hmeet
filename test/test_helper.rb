@@ -4,8 +4,8 @@ require "rails/test_help"
 require "ostruct"
 
 class ActiveSupport::TestCase
-  # Run tests in parallel with specified workers
-  parallelize(workers: :number_of_processors)
+  # Disable parallelization due to minitest 6.0.1 incompatibility
+  parallelize(workers: 1)
 
   # Add more helper methods to be used by all tests here...
 end
