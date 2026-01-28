@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_27_214153) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_28_104335) do
   create_table "participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id"
@@ -53,6 +53,18 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_214153) do
     t.index ["user_id"], name: "index_rooms_on_user_id"
   end
 
+  create_table "transcript_segments", force: :cascade do |t|
+    t.integer "recording_id", null: false
+    t.integer "participant_id", null: false
+    t.text "text"
+    t.decimal "started_at"
+    t.integer "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["participant_id"], name: "index_transcript_segments_on_participant_id"
+    t.index ["recording_id"], name: "index_transcript_segments_on_recording_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -69,4 +81,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_27_214153) do
   add_foreign_key "participants", "users"
   add_foreign_key "recordings", "rooms"
   add_foreign_key "rooms", "users"
+  add_foreign_key "transcript_segments", "participants"
+  add_foreign_key "transcript_segments", "recordings"
 end

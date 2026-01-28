@@ -1,5 +1,6 @@
 class Recording < ApplicationRecord
   belongs_to :room
+  has_many :transcript_segments, dependent: :destroy
 
   enum :status, { recording: 0, processing: 1, completed: 2, failed: 3 }
 
