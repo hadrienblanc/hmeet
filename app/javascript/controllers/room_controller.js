@@ -523,7 +523,8 @@ export default class extends Controller {
       if (response.ok) {
         // Start/stop speech recognition with recording
         if (this.recordingValue) {
-          this.startSpeechRecognition()
+          // Delay speech recognition to sync with LiveKit recording start
+          setTimeout(() => this.startSpeechRecognition(), 2000)
         } else {
           this.stopSpeechRecognition()
           this.showRecordingDoneBadge()
