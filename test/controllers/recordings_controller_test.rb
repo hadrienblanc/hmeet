@@ -106,4 +106,37 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     # Cleanup
     File.delete(test_file) if File.exist?(test_file)
   end
+
+  test "retry_transcription requires host" do
+    other_user = users(:two)
+    @room.participants.create!(user: other_user, status: :accepted)
+    sign_in other_user
+
+    post retry_transcription_room_recording_path(@room, @recording)
+    assert_redirected_to room_recording_path(@room, @recording)
+    assert_equal "Action reservee a l'hote", flash[:alert]
+  end
+
+  test "retry_transcription resets and re-enqueues job" do
+    sign_in @user
+
+    # Create test file
+    FileUtils.mkdir_p(Rails.root.join("storage/recordings"))
+    test_file = Rails.root.join("storage/recordings/test_retry.ogg")
+    File.write(test_file, "test audio content")
+    @recording.update!(file_path: "test_retry.ogg", status: :failed, transcript: "old", summary: "old summary")
+
+    assert_enqueued_with(job: TranscribeRecordingJob) do
+      post retry_transcription_room_recording_path(@room, @recording)
+    end
+
+    assert_redirected_to room_recording_path(@room, @recording)
+    @recording.reload
+    assert @recording.processing?
+    assert_nil @recording.transcript
+    assert_nil @recording.summary
+
+    # Cleanup
+    File.delete(test_file) if File.exist?(test_file)
+  end
 end

@@ -17,6 +17,7 @@ Rails.application.routes.draw do
       member do
         get :download
         get :stream
+        post :retry_transcription
       end
     end
   end
