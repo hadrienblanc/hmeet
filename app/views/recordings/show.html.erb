@@ -21,6 +21,14 @@
       </div>
     </div>
 
+    <% if @recording.file_exists? %>
+      <div class="border border-gray-200 rounded-lg p-4">
+        <audio controls class="w-full">
+          <source src="<%= stream_room_recording_path(@room, @recording) %>" type="audio/ogg">
+        </audio>
+      </div>
+    <% end %>
+
     <% live_segments = @recording.transcript_segments.live.chronological %>
     <% if live_segments.any? %>
       <div class="border border-gray-200 rounded-lg p-6">
