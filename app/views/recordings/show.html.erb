@@ -10,7 +10,15 @@
           <% end %>
         </p>
       </div>
-      <%= link_to "Retour", room_recordings_path(@room), class: "text-gray-500 hover:text-gray-700 text-sm" %>
+      <div class="flex items-center space-x-4">
+        <% if @recording.file_exists? %>
+          <%= link_to download_room_recording_path(@room, @recording),
+                      class: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md" do %>
+            Telecharger
+          <% end %>
+        <% end %>
+        <%= link_to "Retour", room_recordings_path(@room), class: "text-gray-500 hover:text-gray-700 text-sm" %>
+      </div>
     </div>
 
     <% live_segments = @recording.transcript_segments.live.chronological %>
