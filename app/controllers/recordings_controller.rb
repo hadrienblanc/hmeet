@@ -2,7 +2,7 @@ class RecordingsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_room
   before_action :authorize_access!
-  before_action :set_recording, only: [:show, :download, :stream]
+  before_action :set_recording, only: [:show, :download, :stream, :retry_transcription]
 
   def index
     @recordings = @room.recordings.recent
@@ -52,6 +52,21 @@ class RecordingsController < ApplicationController
       response.headers["Content-Length"] = file_size.to_s
       send_file file_path, type: "audio/ogg", disposition: "inline"
     end
+  end
+
+  def retry_transcription
+    unless @room.host?(current_user)
+      return redirect_to room_recording_path(@room, @recording), alert: "Action reservee a l'hote"
+    end
+
+    unless @recording.file_exists?
+      return redirect_to room_recording_path(@room, @recording), alert: "Fichier audio non disponible"
+    end
+
+    @recording.update!(status: :processing, transcript: nil, summary: nil, todos: nil)
+    TranscribeRecordingJob.perform_later(@recording.id)
+
+    redirect_to room_recording_path(@room, @recording), notice: "Transcription relancee"
   end
 
   private

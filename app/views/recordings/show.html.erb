@@ -11,6 +11,14 @@
         </p>
       </div>
       <div class="flex items-center space-x-4">
+        <% if @recording.file_exists? && @room.host?(current_user) %>
+          <%= button_to retry_transcription_room_recording_path(@room, @recording),
+                        method: :post,
+                        class: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md",
+                        data: { turbo_confirm: "Relancer la transcription ?" } do %>
+            Relancer transcription
+          <% end %>
+        <% end %>
         <% if @recording.file_exists? %>
           <%= link_to download_room_recording_path(@room, @recording),
                       class: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md" do %>
