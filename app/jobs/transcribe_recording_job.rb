@@ -12,6 +12,7 @@ class TranscribeRecordingJob < ApplicationJob
       transcript: transcript,
       status: :completed
     )
+    GenerateSummaryJob.perform_later(recording.id)
   rescue TranscriptionService::TranscriptionError => e
     Rails.logger.error("Transcription failed for recording #{recording_id}: #{e.message}")
     recording.update!(status: :failed)
