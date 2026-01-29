@@ -123,10 +123,15 @@ export default class extends Controller {
     })
 
     this.room.on(RoomEvent.RecordingStatusChanged, (isRecording) => {
+      this.recordingValue = isRecording
+      this.showRecordingSpinner(false)
+      this.updateRecordButton()
+
       if (isRecording) {
         this.startSpeechRecognition()
       } else {
         this.stopSpeechRecognition()
+        this.showRecordingDoneBadge()
       }
     })
   }
@@ -513,10 +518,8 @@ export default class extends Controller {
       this.hideRecordingDoneBadge()
     }
 
-    // Optimistic UI: show spinner and expected state immediately
+    // Show spinner while waiting for LiveKit
     this.showRecordingSpinner(true)
-    this.recordingValue = !wasRecording
-    this.updateRecordButton()
 
     try {
       const response = await fetch(url, {
@@ -526,24 +529,13 @@ export default class extends Controller {
         }
       })
 
-      this.showRecordingSpinner(false)
-
-      if (response.ok) {
-        // Speech recognition is started/stopped via RoomEvent.RecordingStatusChanged
-        if (!this.recordingValue) {
-          this.showRecordingDoneBadge()
-        }
-      } else {
-        // Revert on error
-        this.recordingValue = wasRecording
-        this.updateRecordButton()
+      if (!response.ok) {
+        this.showRecordingSpinner(false)
       }
+      // Button state will be updated via RoomEvent.RecordingStatusChanged
     } catch (e) {
       console.error("Recording toggle failed:", e)
-      // Revert on error
       this.showRecordingSpinner(false)
-      this.recordingValue = wasRecording
-      this.updateRecordButton()
     }
   }
 
