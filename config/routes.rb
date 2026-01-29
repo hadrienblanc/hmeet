@@ -36,6 +36,8 @@ Rails.application.routes.draw do
     resources :rooms, only: [:index]
   end
 
+  get "my-rooms", to: "home#my_rooms", as: :my_rooms
+
   # Defines the root path route ("/")
   root "home#index"
 end
