@@ -23,12 +23,30 @@ class RecordingsController < ApplicationController
   end
 
   def stream
-    if @recording.file_exists?
-      send_file @recording.full_path,
+    return head :not_found unless @recording.file_exists?
+
+    file_path = @recording.full_path
+    file_size = File.size(file_path)
+
+    if request.headers["Range"]
+      range = request.headers["Range"].gsub("bytes=", "").split("-")
+      start_byte = range[0].to_i
+      end_byte = range[1].present? ? range[1].to_i : file_size - 1
+      length = end_byte - start_byte + 1
+
+      response.headers["Content-Range"] = "bytes #{start_byte}-#{end_byte}/#{file_size}"
+      response.headers["Content-Length"] = length.to_s
+      response.headers["Accept-Ranges"] = "bytes"
+      response.headers["Content-Type"] = "audio/ogg"
+
+      send_data IO.binread(file_path, length, start_byte),
                 type: "audio/ogg",
-                disposition: "inline"
+                disposition: "inline",
+                status: 206
     else
-      head :not_found
+      response.headers["Accept-Ranges"] = "bytes"
+      response.headers["Content-Length"] = file_size.to_s
+      send_file file_path, type: "audio/ogg", disposition: "inline"
     end
   end
 
