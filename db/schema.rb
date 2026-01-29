@@ -10,7 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_28_104335) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_29_100000) do
+  create_table "chat_messages", force: :cascade do |t|
+    t.integer "room_id", null: false
+    t.integer "participant_id", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["participant_id"], name: "index_chat_messages_on_participant_id"
+    t.index ["room_id"], name: "index_chat_messages_on_room_id"
+  end
+
   create_table "participants", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "user_id"
@@ -77,6 +87,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_28_104335) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "chat_messages", "participants"
+  add_foreign_key "chat_messages", "rooms"
   add_foreign_key "participants", "rooms"
   add_foreign_key "participants", "users"
   add_foreign_key "recordings", "rooms"
