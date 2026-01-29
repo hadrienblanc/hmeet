@@ -33,34 +33,32 @@
     <% combined_summary = @recordings.map(&:summary).compact.join("\n\n") %>
     <% combined_todos = @recordings.flat_map { |r| r.todos.to_s.split("\n") }.reject(&:blank?) %>
 
-    <% if combined_summary.present? || combined_todos.any? %>
-      <div class="grid grid-cols-2 gap-6">
-        <div class="border border-gray-200 rounded-lg p-6">
-          <h2 class="text-lg font-medium text-gray-900 mb-4">Résumé</h2>
-          <% if combined_summary.present? %>
-            <p class="text-gray-700 whitespace-pre-wrap"><%= combined_summary %></p>
-          <% else %>
-            <p class="text-gray-400 text-sm">Non disponible</p>
-          <% end %>
-        </div>
-
-        <div class="border border-gray-200 rounded-lg p-6">
-          <h2 class="text-lg font-medium text-gray-900 mb-4">Actions à faire</h2>
-          <% if combined_todos.any? %>
-            <ul class="space-y-2">
-              <% combined_todos.each do |todo| %>
-                <li class="flex items-start gap-2">
-                  <span class="text-gray-400">•</span>
-                  <span class="text-gray-700"><%= todo %></span>
-                </li>
-              <% end %>
-            </ul>
-          <% else %>
-            <p class="text-gray-400 text-sm">Aucune action identifiée</p>
-          <% end %>
-        </div>
+    <div class="grid grid-cols-2 gap-6">
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Résumé</h2>
+        <% if combined_summary.present? %>
+          <p class="text-gray-700 whitespace-pre-wrap"><%= combined_summary %></p>
+        <% else %>
+          <p class="text-gray-400 text-sm">Non disponible</p>
+        <% end %>
       </div>
-    <% end %>
+
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Actions à faire</h2>
+        <% if combined_todos.any? %>
+          <ul class="space-y-2">
+            <% combined_todos.each do |todo| %>
+              <li class="flex items-start gap-2">
+                <span class="text-gray-400">•</span>
+                <span class="text-gray-700"><%= todo %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-gray-400 text-sm">Aucune action identifiée</p>
+        <% end %>
+      </div>
+    </div>
 
     <% all_live_segments = @recordings.flat_map { |r| r.transcript_segments.live.chronological.to_a } %>
 
