@@ -1,3 +1,5 @@
+<%= turbo_stream_from "recording_#{@recording.id}" %>
+
 <div class="min-h-[calc(100vh-73px)] max-w-5xl mx-auto px-4 py-8">
   <div class="space-y-6">
     <div class="flex items-center justify-between">
@@ -38,40 +40,8 @@
     <% end %>
 
     <div class="grid grid-cols-2 gap-6">
-      <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Résumé</h2>
-        <% if @recording.summary.present? %>
-          <p class="text-gray-700"><%= @recording.summary %></p>
-        <% else %>
-          <div class="flex flex-col items-center justify-center py-6 text-gray-300">
-            <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-            <span class="text-sm">Aucun résumé</span>
-          </div>
-        <% end %>
-      </div>
-
-      <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Actions à faire</h2>
-        <% if @recording.todos.present? %>
-          <ul class="space-y-2">
-            <% @recording.todos.split("\n").each do |todo| %>
-              <li class="flex items-start gap-2">
-                <span class="text-gray-400">•</span>
-                <span class="text-gray-700"><%= todo %></span>
-              </li>
-            <% end %>
-          </ul>
-        <% else %>
-          <div class="flex flex-col items-center justify-center py-6 text-gray-300">
-            <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-            </svg>
-            <span class="text-sm">Aucune action</span>
-          </div>
-        <% end %>
-      </div>
+      <%= render "recordings/summary", recording: @recording %>
+      <%= render "recordings/todos", recording: @recording %>
     </div>
 
     <% live_segments = @recording.transcript_segments.live.chronological %>
@@ -93,38 +63,17 @@
             <% end %>
           </div>
         <% else %>
-          <p class="text-gray-400 text-sm">Aucune transcription live</p>
+          <div class="text-center py-8 text-gray-300">
+            <svg class="w-10 h-10 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+            </svg>
+            <p class="text-sm">Aucune transcription live</p>
+          </div>
         <% end %>
       </div>
 
       <!-- Transcription Whisper -->
-      <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Whisper (OpenAI)</h2>
-        <% if @recording.transcript.present? %>
-          <div class="max-h-96 overflow-y-auto">
-            <p class="text-gray-700 whitespace-pre-wrap"><%= @recording.transcript %></p>
-          </div>
-        <% elsif @recording.processing? %>
-          <div class="text-center py-8">
-            <div class="animate-pulse">
-              <svg class="w-8 h-8 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-              </svg>
-            </div>
-            <p class="mt-2 text-gray-500 text-sm">En cours...</p>
-          </div>
-        <% elsif @recording.failed? %>
-          <div class="text-center py-8">
-            <svg class="w-8 h-8 mx-auto text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p class="mt-2 text-red-600 text-sm">Echec de transcription</p>
-            <p class="mt-1 text-gray-400 text-xs">Cle API OpenAI manquante ?</p>
-          </div>
-        <% else %>
-          <p class="text-gray-400 text-sm">Non disponible</p>
-        <% end %>
-      </div>
+      <%= render "recordings/transcript", recording: @recording %>
     </div>
   </div>
 </div>

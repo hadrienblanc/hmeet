@@ -15,6 +15,8 @@ class GenerateSummaryJob < ApplicationJob
       summary: result[:summary],
       todos: todos_text
     )
+
+    broadcast_recording_update(recording)
   rescue SummaryService::SummaryError => e
     Rails.logger.error("Summary generation failed for recording #{recording_id}: #{e.message}")
   end
@@ -28,5 +30,21 @@ class GenerateSummaryJob < ApplicationJob
     return nil if segments.empty?
 
     segments.map { |s| "#{s.speaker_name}: #{s.text}" }.join("\n")
+  end
+
+  def broadcast_recording_update(recording)
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "recording_#{recording.id}",
+      target: "recording_summary",
+      partial: "recordings/summary",
+      locals: { recording: recording }
+    )
+
+    Turbo::StreamsChannel.broadcast_replace_to(
+      "recording_#{recording.id}",
+      target: "recording_todos",
+      partial: "recordings/todos",
+      locals: { recording: recording }
+    )
   end
 end
