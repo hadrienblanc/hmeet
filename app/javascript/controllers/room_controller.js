@@ -625,19 +625,19 @@ export default class extends Controller {
       if (!this.recordingValue) return
 
       const result = event.results[event.results.length - 1]
-      if (result.isFinal) {
-        const text = result[0].transcript.trim()
-        if (text && this.transcriptionChannel) {
-          const startedAt = this.recordingStartTime
-            ? (Date.now() - this.recordingStartTime) / 1000
-            : 0
+      const text = result[0].transcript.trim()
 
-          this.transcriptionChannel.perform("send_segment", {
-            participant_id: this.participantIdValue,
-            text: text,
-            started_at: startedAt
-          })
-        }
+      if (text && this.transcriptionChannel) {
+        const startedAt = this.recordingStartTime
+          ? (Date.now() - this.recordingStartTime) / 1000
+          : 0
+
+        this.transcriptionChannel.perform("send_segment", {
+          participant_id: this.participantIdValue,
+          text: text,
+          started_at: startedAt,
+          is_final: result.isFinal
+        })
       }
     }
 

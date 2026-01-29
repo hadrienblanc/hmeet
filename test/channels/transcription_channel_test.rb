@@ -26,14 +26,15 @@ class TranscriptionChannelTest < ActionCable::Channel::TestCase
     assert subscription.rejected?
   end
 
-  test "send_segment creates transcript segment and broadcasts" do
+  test "send_segment creates transcript segment and broadcasts when final" do
     subscribe(room_code: @room.code)
 
     assert_difference "TranscriptSegment.count", 1 do
       perform :send_segment, {
         participant_id: @participant.id,
         text: "Hello world",
-        started_at: 10.5
+        started_at: 10.5,
+        is_final: true
       }
     end
 
@@ -45,6 +46,19 @@ class TranscriptionChannelTest < ActionCable::Channel::TestCase
     assert segment.live?
   end
 
+  test "send_segment broadcasts but does not save when not final" do
+    subscribe(room_code: @room.code)
+
+    assert_no_difference "TranscriptSegment.count" do
+      perform :send_segment, {
+        participant_id: @participant.id,
+        text: "Hello wor",
+        started_at: 10.5,
+        is_final: false
+      }
+    end
+  end
+
   test "send_segment does nothing without active recording" do
     @recording.update!(status: :completed)
     subscribe(room_code: @room.code)
@@ -53,7 +67,8 @@ class TranscriptionChannelTest < ActionCable::Channel::TestCase
       perform :send_segment, {
         participant_id: @participant.id,
         text: "Hello world",
-        started_at: 10.5
+        started_at: 10.5,
+        is_final: true
       }
     end
   end
@@ -65,7 +80,8 @@ class TranscriptionChannelTest < ActionCable::Channel::TestCase
       perform :send_segment, {
         participant_id: 99999,
         text: "Hello world",
-        started_at: 10.5
+        started_at: 10.5,
+        is_final: true
       }
     end
   end
