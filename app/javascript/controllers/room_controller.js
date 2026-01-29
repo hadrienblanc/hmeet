@@ -121,6 +121,14 @@ export default class extends Controller {
     this.room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       this.updateActiveSpeakers(speakers)
     })
+
+    this.room.on(RoomEvent.RecordingStatusChanged, (isRecording) => {
+      if (isRecording) {
+        this.startSpeechRecognition()
+      } else {
+        this.stopSpeechRecognition()
+      }
+    })
   }
 
   startAudioLevelMonitoring() {
@@ -521,12 +529,8 @@ export default class extends Controller {
       this.showRecordingSpinner(false)
 
       if (response.ok) {
-        // Start/stop speech recognition with recording
-        if (this.recordingValue) {
-          // Delay speech recognition to sync with LiveKit recording start
-          setTimeout(() => this.startSpeechRecognition(), 2000)
-        } else {
-          this.stopSpeechRecognition()
+        // Speech recognition is started/stopped via RoomEvent.RecordingStatusChanged
+        if (!this.recordingValue) {
           this.showRecordingDoneBadge()
         }
       } else {
