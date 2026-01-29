@@ -14,7 +14,7 @@ export default class extends Controller {
     participantId: Number
   }
 
-  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn", "captions", "captionBox", "captionSpeaker", "captionText", "chatBtn", "chatPanel", "participantsPanel", "chatTab", "participantsTab", "chatMessages", "chatInput", "unreadBadge"]
+  static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "recordingDoneBadge", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn", "captions", "captionBox", "captionSpeaker", "captionText", "chatBtn", "chatPanel", "participantsPanel", "chatTab", "participantsTab", "chatMessages", "chatInput", "unreadBadge"]
 
   async connect() {
     // Wait for LiveKit to be loaded
@@ -500,6 +500,11 @@ export default class extends Controller {
     const wasRecording = this.recordingValue
     const url = wasRecording ? this.stopUrlValue : this.startUrlValue
 
+    // Hide badge when starting a new recording
+    if (!wasRecording) {
+      this.hideRecordingDoneBadge()
+    }
+
     // Optimistic UI: show spinner and expected state immediately
     this.showRecordingSpinner(true)
     this.recordingValue = !wasRecording
@@ -521,6 +526,7 @@ export default class extends Controller {
           this.startSpeechRecognition()
         } else {
           this.stopSpeechRecognition()
+          this.showRecordingDoneBadge()
         }
       } else {
         // Revert on error
@@ -561,6 +567,16 @@ export default class extends Controller {
     if (icon) {
       icon.setAttribute("fill", isRecording ? "currentColor" : "none")
     }
+  }
+
+  showRecordingDoneBadge() {
+    if (!this.hasRecordingDoneBadgeTarget) return
+    this.recordingDoneBadgeTarget.classList.remove("hidden")
+  }
+
+  hideRecordingDoneBadge() {
+    if (!this.hasRecordingDoneBadgeTarget) return
+    this.recordingDoneBadgeTarget.classList.add("hidden")
   }
 
   updateParticipantList() {
