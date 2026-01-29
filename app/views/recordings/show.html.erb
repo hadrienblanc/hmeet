@@ -1,4 +1,4 @@
-<div class="min-h-[calc(100vh-73px)] max-w-3xl mx-auto px-4 py-8">
+<div class="min-h-[calc(100vh-73px)] max-w-5xl mx-auto px-4 py-8">
   <div class="space-y-6">
     <div class="flex items-center justify-between">
       <div>
@@ -30,49 +30,56 @@
     <% end %>
 
     <% live_segments = @recording.transcript_segments.live.chronological %>
-    <% if live_segments.any? %>
+
+    <div class="grid grid-cols-2 gap-6">
+      <!-- Transcription Chrome (Live) -->
       <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription Live</h2>
-        <div class="space-y-3">
-          <% live_segments.each do |segment| %>
-            <div class="flex gap-3">
-              <span class="text-gray-400 text-sm font-mono w-12 flex-shrink-0"><%= segment.timestamp_formatted %></span>
-              <div>
-                <span class="text-blue-600 font-medium text-sm"><%= segment.speaker_name %>:</span>
-                <span class="text-gray-700"><%= segment.text %></span>
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Chrome (Live)</h2>
+        <% if live_segments.any? %>
+          <div class="space-y-3 max-h-96 overflow-y-auto">
+            <% live_segments.each do |segment| %>
+              <div class="flex gap-3">
+                <span class="text-gray-400 text-sm font-mono w-12 flex-shrink-0"><%= segment.timestamp_formatted %></span>
+                <div>
+                  <span class="text-blue-600 font-medium text-sm"><%= segment.speaker_name %>:</span>
+                  <span class="text-gray-700"><%= segment.text %></span>
+                </div>
               </div>
-            </div>
-          <% end %>
-        </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-gray-400 text-sm">Aucune transcription live</p>
+        <% end %>
       </div>
-    <% end %>
 
-    <% if @recording.transcript.present? %>
+      <!-- Transcription Whisper -->
       <div class="border border-gray-200 rounded-lg p-6">
-        <h2 class="text-lg font-medium text-gray-900 mb-4">Transcription Whisper</h2>
-        <div class="prose prose-gray max-w-none">
-          <p class="text-gray-700 whitespace-pre-wrap"><%= @recording.transcript %></p>
-        </div>
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Whisper (OpenAI)</h2>
+        <% if @recording.transcript.present? %>
+          <div class="max-h-96 overflow-y-auto">
+            <p class="text-gray-700 whitespace-pre-wrap"><%= @recording.transcript %></p>
+          </div>
+        <% elsif @recording.processing? %>
+          <div class="text-center py-8">
+            <div class="animate-pulse">
+              <svg class="w-8 h-8 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <p class="mt-2 text-gray-500 text-sm">En cours...</p>
+          </div>
+        <% elsif @recording.failed? %>
+          <div class="text-center py-8">
+            <svg class="w-8 h-8 mx-auto text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="mt-2 text-red-600 text-sm">Echec de transcription</p>
+            <p class="mt-1 text-gray-400 text-xs">Cle API OpenAI manquante ?</p>
+          </div>
+        <% else %>
+          <p class="text-gray-400 text-sm">Non disponible</p>
+        <% end %>
       </div>
-    <% elsif @recording.processing? %>
-      <div class="border border-gray-200 rounded-lg p-6 text-center">
-        <div class="animate-pulse">
-          <svg class="w-12 h-12 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-        </div>
-        <p class="mt-4 text-gray-500">Transcription Whisper en cours...</p>
-      </div>
-    <% elsif @recording.failed? %>
-      <div class="border border-red-200 bg-red-50 rounded-lg p-6 text-center">
-        <p class="text-red-600">La transcription Whisper a echoue</p>
-      </div>
-    <% end %>
-
-    <% if live_segments.empty? && @recording.transcript.blank? && !@recording.processing? && !@recording.failed? %>
-      <div class="border border-gray-200 rounded-lg p-6 text-center">
-        <p class="text-gray-500">Aucune transcription disponible</p>
-      </div>
-    <% end %>
+    </div>
   </div>
 </div>
