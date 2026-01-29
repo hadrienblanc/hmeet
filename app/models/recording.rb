@@ -16,7 +16,7 @@ class Recording < ApplicationRecord
   end
 
   def filename
-    file_path&.split("/")&.last
+    File.basename(file_path.to_s).presence
   end
 
   def duration_formatted
