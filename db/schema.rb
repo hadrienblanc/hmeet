@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_01_29_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_29_150000) do
   create_table "chat_messages", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "participant_id", null: false
@@ -47,6 +47,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_01_29_100000) do
     t.integer "duration"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "summary"
+    t.text "todos"
     t.index ["room_id"], name: "index_recordings_on_room_id"
   end
 
