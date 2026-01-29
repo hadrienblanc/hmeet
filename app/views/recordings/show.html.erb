@@ -29,34 +29,32 @@
       </div>
     <% end %>
 
-    <% if @recording.summary.present? || @recording.todos.present? %>
-      <div class="grid grid-cols-2 gap-6">
-        <div class="border border-gray-200 rounded-lg p-6">
-          <h2 class="text-lg font-medium text-gray-900 mb-4">Résumé</h2>
-          <% if @recording.summary.present? %>
-            <p class="text-gray-700"><%= @recording.summary %></p>
-          <% else %>
-            <p class="text-gray-400 text-sm">Non disponible</p>
-          <% end %>
-        </div>
-
-        <div class="border border-gray-200 rounded-lg p-6">
-          <h2 class="text-lg font-medium text-gray-900 mb-4">Actions à faire</h2>
-          <% if @recording.todos.present? %>
-            <ul class="space-y-2">
-              <% @recording.todos.split("\n").each do |todo| %>
-                <li class="flex items-start gap-2">
-                  <span class="text-gray-400">•</span>
-                  <span class="text-gray-700"><%= todo %></span>
-                </li>
-              <% end %>
-            </ul>
-          <% else %>
-            <p class="text-gray-400 text-sm">Aucune action identifiée</p>
-          <% end %>
-        </div>
+    <div class="grid grid-cols-2 gap-6">
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Résumé</h2>
+        <% if @recording.summary.present? %>
+          <p class="text-gray-700"><%= @recording.summary %></p>
+        <% else %>
+          <p class="text-gray-400 text-sm">Non disponible</p>
+        <% end %>
       </div>
-    <% end %>
+
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Actions à faire</h2>
+        <% if @recording.todos.present? %>
+          <ul class="space-y-2">
+            <% @recording.todos.split("\n").each do |todo| %>
+              <li class="flex items-start gap-2">
+                <span class="text-gray-400">•</span>
+                <span class="text-gray-700"><%= todo %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-gray-400 text-sm">Aucune action identifiée</p>
+        <% end %>
+      </div>
+    </div>
 
     <% live_segments = @recording.transcript_segments.live.chronological %>
 
