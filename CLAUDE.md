@@ -26,3 +26,11 @@ App de visioconférence avec transcription.
 - Minimaliste : pas d'ombre, pas de couleurs vives
 - Boutons blancs → gris foncé au hover
 - Mode sombre uniquement pendant la visio
+
+## Décisions techniques
+
+| Choix | Fichiers |
+|-------|----------|
+| `joined_rooms` = rooms rejointes via `participants` (status: accepted, pas owner) | `User`, `HomeController#my_rooms` |
+| Badge notification bouton = vert + checkmark, caché au redémarrage | `room_controller.js`, `rooms/show.html.erb` |
+| Dates formatées `strftime` (pas I18n) | `home/_room_card.html.erb` |
