@@ -907,7 +907,21 @@ export default class extends Controller {
     this.room?.disconnect()
   }
 
-  leave() {
+  async leave() {
+    // Stop recording if host is recording
+    if (this.isHostValue && this.recordingValue) {
+      try {
+        await fetch(this.stopUrlValue, {
+          method: "POST",
+          headers: {
+            "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
+          }
+        })
+      } catch (e) {
+        console.error("Failed to stop recording on leave:", e)
+      }
+    }
+
     this.room?.disconnect()
     window.location.href = "/"
   }
