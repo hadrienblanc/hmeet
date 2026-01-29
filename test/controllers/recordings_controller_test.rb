@@ -69,4 +69,41 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Hello from live", response.body
   end
+
+  test "download requires authentication" do
+    get download_room_recording_path(@room, @recording)
+    assert_redirected_to new_user_session_path
+  end
+
+  test "download requires participant access" do
+    other_user = users(:two)
+    sign_in other_user
+
+    get download_room_recording_path(@room, @recording)
+    assert_redirected_to root_path
+  end
+
+  test "download redirects when file not found" do
+    sign_in @user
+
+    get download_room_recording_path(@room, @recording)
+    assert_redirected_to room_recording_path(@room, @recording)
+  end
+
+  test "download sends file when exists" do
+    sign_in @user
+
+    # Create test file
+    FileUtils.mkdir_p(Rails.root.join("storage/recordings"))
+    test_file = Rails.root.join("storage/recordings/test_download.ogg")
+    File.write(test_file, "test audio content")
+    @recording.update!(file_path: "test_download.ogg")
+
+    get download_room_recording_path(@room, @recording)
+    assert_response :success
+    assert_equal "audio/ogg", response.content_type
+
+    # Cleanup
+    File.delete(test_file) if File.exist?(test_file)
+  end
 end
