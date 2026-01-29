@@ -3,20 +3,40 @@
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-2xl font-semibold text-gray-900">Enregistrements</h1>
-        <p class="text-gray-500 text-sm">Room : <span class="font-mono"><%= @room.code %></span></p>
+        <p class="text-gray-500 text-sm">
+          Room : <span class="font-mono"><%= @room.code %></span>
+          <% if @recordings.any? %>
+            <% total_duration = @recordings.sum(&:duration).to_i %>
+            <% if total_duration > 0 %>
+              - Duree totale : <%= "#{total_duration / 60}:%02d" % (total_duration % 60) %>
+            <% end %>
+          <% end %>
+        </p>
       </div>
-      <%= link_to "Retour", root_path, class: "text-gray-500 hover:text-gray-700 text-sm" %>
+      <div class="flex items-center space-x-4">
+        <% if @recordings.count > 1 %>
+          <%= link_to all_room_recordings_path(@room),
+                      class: "bg-white text-gray-900 border border-gray-300 hover:bg-gray-100 text-sm px-4 py-2 rounded-md" do %>
+            Voir tout
+          <% end %>
+        <% end %>
+        <%= link_to "Retour", root_path, class: "text-gray-500 hover:text-gray-700 text-sm" %>
+      </div>
     </div>
 
     <% if @recordings.any? %>
       <div class="space-y-3">
-        <% @recordings.each do |recording| %>
+        <% @recordings.each_with_index do |recording, index| %>
           <div class="border border-gray-200 rounded-lg p-4 hover:border-gray-300">
             <div class="flex items-center justify-between">
               <div class="space-y-1">
                 <div class="flex items-center space-x-2">
                   <span class="text-gray-900 font-medium">
-                    <%= recording.started_at.strftime("%d/%m/%Y %H:%M") %>
+                    <% if @recordings.count > 1 %>
+                      Partie <%= @recordings.count - index %>
+                      <span class="text-gray-400 font-normal">-</span>
+                    <% end %>
+                    <%= recording.started_at.strftime("%H:%M") %>
                   </span>
                   <% case recording.status %>
                   <% when "recording" %>
@@ -38,15 +58,23 @@
                   <% end %>
                 </div>
                 <p class="text-gray-500 text-sm">
+                  <%= recording.started_at.strftime("%d/%m/%Y") %>
                   <% if recording.duration_formatted %>
-                    Duree : <%= recording.duration_formatted %>
-                  <% else %>
-                    Duree : -
+                    - <%= recording.duration_formatted %>
                   <% end %>
                 </p>
               </div>
               <div class="flex items-center space-x-3">
-                <% if recording.completed? || recording.file_exists? %>
+                <% if recording.file_exists? %>
+                  <%= link_to download_room_recording_path(@room, recording),
+                              class: "text-gray-400 hover:text-gray-600",
+                              title: "Telecharger" do %>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                  <% end %>
+                <% end %>
+                <% if recording.completed? || recording.file_exists? || recording.failed? %>
                   <%= link_to room_recording_path(@room, recording), class: "text-gray-600 hover:text-gray-900" do %>
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>

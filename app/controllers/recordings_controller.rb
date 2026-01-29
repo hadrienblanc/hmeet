@@ -11,6 +11,10 @@ class RecordingsController < ApplicationController
   def show
   end
 
+  def all
+    @recordings = @room.recordings.order(:started_at)
+  end
+
   def download
     if @recording.file_exists?
       send_file @recording.full_path,

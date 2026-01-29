@@ -11,6 +11,9 @@ Rails.application.routes.draw do
       post :stop_recording
     end
     resources :recordings, only: [:index, :show] do
+      collection do
+        get :all
+      end
       member do
         get :download
         get :stream

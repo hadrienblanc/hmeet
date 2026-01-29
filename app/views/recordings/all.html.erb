@@ -1,0 +1,110 @@
+<div class="min-h-[calc(100vh-73px)] max-w-5xl mx-auto px-4 py-8">
+  <div class="space-y-6">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-semibold text-gray-900">Enregistrement complet</h1>
+        <p class="text-gray-500 text-sm">
+          <%= @recordings.first&.started_at&.strftime("%d/%m/%Y") %>
+          - <%= @recordings.count %> partie<%= @recordings.count > 1 ? 's' : '' %>
+          <% total_duration = @recordings.sum(&:duration).to_i %>
+          <% if total_duration > 0 %>
+            - <%= "#{total_duration / 60}:%02d" % (total_duration % 60) %>
+          <% end %>
+        </p>
+      </div>
+      <%= link_to "Retour", room_recordings_path(@room), class: "text-gray-500 hover:text-gray-700 text-sm" %>
+    </div>
+
+    <!-- Audio players -->
+    <div class="border border-gray-200 rounded-lg p-4 space-y-3">
+      <% @recordings.each_with_index do |recording, index| %>
+        <% if recording.file_exists? %>
+          <div class="flex items-center space-x-3">
+            <span class="text-gray-500 text-sm w-16 flex-shrink-0">Partie <%= index + 1 %></span>
+            <audio controls class="flex-1 h-10">
+              <source src="<%= stream_room_recording_path(@room, recording) %>" type="audio/ogg">
+            </audio>
+            <span class="text-gray-400 text-sm"><%= recording.duration_formatted || '-' %></span>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% all_live_segments = @recordings.flat_map { |r| r.transcript_segments.live.chronological.to_a } %>
+
+    <div class="grid grid-cols-2 gap-6">
+      <!-- Transcription Chrome (Live) - Combined -->
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Chrome (Live) - Combine</h2>
+        <% if all_live_segments.any? %>
+          <div class="space-y-3 max-h-[500px] overflow-y-auto">
+            <% current_recording_index = nil %>
+            <% @recordings.each_with_index do |recording, rec_index| %>
+              <% segments = recording.transcript_segments.live.chronological %>
+              <% if segments.any? %>
+                <% if @recordings.count > 1 %>
+                  <div class="text-xs text-gray-400 font-medium uppercase tracking-wide mt-4 mb-2 first:mt-0">
+                    Partie <%= rec_index + 1 %>
+                  </div>
+                <% end %>
+                <% segments.each do |segment| %>
+                  <div class="flex gap-3">
+                    <span class="text-gray-400 text-sm font-mono w-12 flex-shrink-0"><%= segment.timestamp_formatted %></span>
+                    <div>
+                      <span class="text-blue-600 font-medium text-sm"><%= segment.speaker_name %>:</span>
+                      <span class="text-gray-700"><%= segment.text %></span>
+                    </div>
+                  </div>
+                <% end %>
+              <% end %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-gray-400 text-sm">Aucune transcription live</p>
+        <% end %>
+      </div>
+
+      <!-- Transcription Whisper - Combined -->
+      <div class="border border-gray-200 rounded-lg p-6">
+        <h2 class="text-lg font-medium text-gray-900 mb-4">Whisper (OpenAI) - Combine</h2>
+        <% has_any_transcript = @recordings.any? { |r| r.transcript.present? } %>
+        <% has_any_failed = @recordings.any?(&:failed?) %>
+        <% has_any_processing = @recordings.any?(&:processing?) %>
+
+        <% if has_any_transcript %>
+          <div class="space-y-4 max-h-[500px] overflow-y-auto">
+            <% @recordings.each_with_index do |recording, rec_index| %>
+              <% if recording.transcript.present? %>
+                <% if @recordings.count > 1 %>
+                  <div class="text-xs text-gray-400 font-medium uppercase tracking-wide mt-4 mb-2 first:mt-0">
+                    Partie <%= rec_index + 1 %>
+                  </div>
+                <% end %>
+                <p class="text-gray-700 whitespace-pre-wrap"><%= recording.transcript %></p>
+              <% end %>
+            <% end %>
+          </div>
+        <% elsif has_any_processing %>
+          <div class="text-center py-8">
+            <div class="animate-pulse">
+              <svg class="w-8 h-8 mx-auto text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            </div>
+            <p class="mt-2 text-gray-500 text-sm">En cours...</p>
+          </div>
+        <% elsif has_any_failed %>
+          <div class="text-center py-8">
+            <svg class="w-8 h-8 mx-auto text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="mt-2 text-red-600 text-sm">Echec de transcription</p>
+            <p class="mt-1 text-gray-400 text-xs">Cle API OpenAI manquante ?</p>
+          </div>
+        <% else %>
+          <p class="text-gray-400 text-sm">Non disponible</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
