@@ -117,6 +117,10 @@ export default class extends Controller {
       this.updateLocalVideo()
       this.updateControlButtons()
     })
+
+    this.room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      this.updateActiveSpeakers(speakers)
+    })
   }
 
   startAudioLevelMonitoring() {
@@ -319,6 +323,25 @@ export default class extends Controller {
       const isMuted = audioPublication?.isMuted === true
       micIcon.classList.toggle("hidden", !isMuted)
     }
+  }
+
+  updateActiveSpeakers(speakers) {
+    // Remove speaking indicator from all participants
+    this.participants.forEach((data) => {
+      const container = document.getElementById(`participant-${data.identity}`)
+      if (container) {
+        container.classList.remove("ring-2", "ring-green-500")
+      }
+    })
+
+    // Add speaking indicator to active speakers
+    speakers.forEach((participant) => {
+      const identity = participant === this.room.localParticipant ? "local" : participant.identity
+      const container = document.getElementById(`participant-${identity}`)
+      if (container) {
+        container.classList.add("ring-2", "ring-green-500")
+      }
+    })
   }
 
   updateLocalVideo() {
