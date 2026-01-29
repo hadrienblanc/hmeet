@@ -74,7 +74,7 @@
                     </svg>
                   <% end %>
                 <% end %>
-                <% if recording.completed? || recording.file_exists? || recording.failed? %>
+                <% if recording.completed? || recording.processing? || recording.file_exists? || recording.failed? %>
                   <%= link_to room_recording_path(@room, recording), class: "text-gray-600 hover:text-gray-900" do %>
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>

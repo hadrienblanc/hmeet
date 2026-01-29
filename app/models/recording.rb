@@ -12,7 +12,7 @@ class Recording < ApplicationRecord
 
   def full_path
     return nil unless file_path.present?
-    Rails.root.join("storage/recordings", file_path)
+    Rails.root.join("storage/recordings", filename)
   end
 
   def filename
