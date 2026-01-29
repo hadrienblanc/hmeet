@@ -13,6 +13,7 @@ Rails.application.routes.draw do
     resources :recordings, only: [:index, :show] do
       member do
         get :download
+        get :stream
       end
     end
   end

@@ -2,7 +2,7 @@ class RecordingsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_room
   before_action :authorize_access!
-  before_action :set_recording, only: [:show, :download]
+  before_action :set_recording, only: [:show, :download, :stream]
 
   def index
     @recordings = @room.recordings.recent
@@ -19,6 +19,16 @@ class RecordingsController < ApplicationController
                 disposition: "attachment"
     else
       redirect_to room_recording_path(@room, @recording), alert: "Fichier non disponible"
+    end
+  end
+
+  def stream
+    if @recording.file_exists?
+      send_file @recording.full_path,
+                type: "audio/ogg",
+                disposition: "inline"
+    else
+      head :not_found
     end
   end
 
