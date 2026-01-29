@@ -6,7 +6,7 @@
         <p class="text-gray-500 text-sm">
           Room : <span class="font-mono"><%= @room.code %></span>
           <% if @recordings.any? %>
-            <% total_duration = @recordings.sum(&:duration).to_i %>
+            <% total_duration = @recordings.sum { |r| r.duration || 0 } %>
             <% if total_duration > 0 %>
               - Duree totale : <%= "#{total_duration / 60}:%02d" % (total_duration % 60) %>
             <% end %>
