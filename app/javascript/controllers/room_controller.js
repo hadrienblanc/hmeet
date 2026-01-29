@@ -529,10 +529,19 @@ export default class extends Controller {
         }
       })
 
-      if (!response.ok) {
+      if (response.ok) {
+        // For stop: update immediately (RecordingStatusChanged has ~20s delay)
+        // For start: wait for RecordingStatusChanged event
+        if (wasRecording) {
+          this.recordingValue = false
+          this.showRecordingSpinner(false)
+          this.updateRecordButton()
+          this.stopSpeechRecognition()
+          this.showRecordingDoneBadge()
+        }
+      } else {
         this.showRecordingSpinner(false)
       }
-      // Button state will be updated via RoomEvent.RecordingStatusChanged
     } catch (e) {
       console.error("Recording toggle failed:", e)
       this.showRecordingSpinner(false)
