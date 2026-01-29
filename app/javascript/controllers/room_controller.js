@@ -497,8 +497,13 @@ export default class extends Controller {
   async toggleRecording() {
     if (!this.hasRecordBtnTarget) return
 
-    const isRecording = this.recordingValue
-    const url = isRecording ? this.stopUrlValue : this.startUrlValue
+    const wasRecording = this.recordingValue
+    const url = wasRecording ? this.stopUrlValue : this.startUrlValue
+
+    // Optimistic UI: show spinner and expected state immediately
+    this.showRecordingSpinner(true)
+    this.recordingValue = !wasRecording
+    this.updateRecordButton()
 
     try {
       const response = await fetch(url, {
@@ -508,20 +513,37 @@ export default class extends Controller {
         }
       })
 
-      if (response.ok) {
-        this.recordingValue = !isRecording
-        this.updateRecordButton()
+      this.showRecordingSpinner(false)
 
+      if (response.ok) {
         // Start/stop speech recognition with recording
         if (this.recordingValue) {
           this.startSpeechRecognition()
         } else {
           this.stopSpeechRecognition()
         }
+      } else {
+        // Revert on error
+        this.recordingValue = wasRecording
+        this.updateRecordButton()
       }
     } catch (e) {
       console.error("Recording toggle failed:", e)
+      // Revert on error
+      this.showRecordingSpinner(false)
+      this.recordingValue = wasRecording
+      this.updateRecordButton()
     }
+  }
+
+  showRecordingSpinner(show) {
+    if (!this.hasRecordBtnTarget) return
+
+    const icon = this.recordBtnTarget.querySelector(".record-icon")
+    const spinner = this.recordBtnTarget.querySelector(".record-spinner")
+
+    if (icon) icon.classList.toggle("hidden", show)
+    if (spinner) spinner.classList.toggle("hidden", !show)
   }
 
   updateRecordButton() {
@@ -529,15 +551,15 @@ export default class extends Controller {
 
     const isRecording = this.recordingValue
     const btn = this.recordBtnTarget
-    const svg = btn.querySelector("svg")
+    const icon = btn.querySelector(".record-icon")
 
     btn.classList.toggle("bg-red-600", isRecording)
     btn.classList.toggle("hover:bg-red-500", isRecording)
     btn.classList.toggle("bg-gray-800", !isRecording)
     btn.classList.toggle("hover:bg-gray-700", !isRecording)
 
-    if (svg) {
-      svg.setAttribute("fill", isRecording ? "currentColor" : "none")
+    if (icon) {
+      icon.setAttribute("fill", isRecording ? "currentColor" : "none")
     }
   }
 
