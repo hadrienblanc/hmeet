@@ -2,6 +2,7 @@ class Participant < ApplicationRecord
   belongs_to :room
   belongs_to :user, optional: true
   has_many :transcript_segments, dependent: :nullify
+  has_many :chat_messages, dependent: :destroy
 
   enum :status, { pending: 0, accepted: 1, rejected: 2 }
 
