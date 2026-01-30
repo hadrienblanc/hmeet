@@ -54,6 +54,19 @@ export default class extends Controller {
     this.setupChatChannel()
     this.unreadCount = 0
     this.chatPanelVisible = false
+
+    // Stop recording on tab close/navigation
+    this.boundBeforeUnload = this.handleBeforeUnload.bind(this)
+    window.addEventListener("beforeunload", this.boundBeforeUnload)
+  }
+
+  handleBeforeUnload(event) {
+    if (this.isHostValue && this.recordingValue) {
+      // Use sendBeacon for reliable delivery on tab close
+      const url = this.stopUrlValue
+      const csrfToken = document.querySelector('meta[name="csrf-token"]').content
+      navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
+    }
   }
 
   // Le script LiveKit CDN peut se charger après Stimulus.
@@ -909,6 +922,18 @@ export default class extends Controller {
   }
 
   disconnect() {
+    // Remove beforeunload listener
+    window.removeEventListener("beforeunload", this.boundBeforeUnload)
+
+    // Stop recording if host is recording
+    if (this.isHostValue && this.recordingValue) {
+      const url = this.stopUrlValue
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+      if (csrfToken) {
+        navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
+      }
+    }
+
     this.stopAudioLevelMonitoring()
     this.stopSpeechRecognition()
     this.transcriptionChannel?.unsubscribe()
