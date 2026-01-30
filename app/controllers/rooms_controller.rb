@@ -1,6 +1,6 @@
 class RoomsController < ApplicationController
-  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant, :start_recording, :stop_recording]
-  before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant, :start_recording, :stop_recording]
+  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room]
+  before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room]
 
   def create
     @room = current_user.rooms.create!
@@ -10,6 +10,9 @@ class RoomsController < ApplicationController
   end
 
   def lobby
+    if @room.ended?
+      redirect_to root_path, alert: "Cette reunion est terminee"
+    end
   end
 
   def join
@@ -43,10 +46,21 @@ class RoomsController < ApplicationController
   def show
     @participant = find_current_participant
 
+    # Room ended - redirect to home
+    if @room.ended?
+      redirect_to root_path, alert: "Cette reunion est terminee"
+      return
+    end
+
     # Must be accepted to join
     unless @participant&.accepted?
       redirect_to waiting_room_path(@room)
       return
+    end
+
+    # Mark room as started when host joins
+    if @room.host?(current_user) && @room.started_at.nil?
+      @room.update!(started_at: Time.current)
     end
 
     @token = LivekitService.create_token(
@@ -111,6 +125,20 @@ class RoomsController < ApplicationController
     head :ok
   rescue StandardError => e
     Rails.logger.error "Stop recording failed: #{e.message}"
+    head :service_unavailable
+  end
+
+  def end_room
+    return head :forbidden unless @room.host?(current_user)
+    return head :ok if @room.ended?
+
+    # Stop recording if active
+    @room.stop_recording! if @room.recording?
+
+    @room.update!(ended_at: Time.current)
+    head :ok
+  rescue StandardError => e
+    Rails.logger.error "End room failed: #{e.message}"
     head :service_unavailable
   end
 

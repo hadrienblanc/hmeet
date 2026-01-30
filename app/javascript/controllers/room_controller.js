@@ -10,6 +10,7 @@ export default class extends Controller {
     recording: Boolean,
     startUrl: String,
     stopUrl: String,
+    endUrl: String,
     code: String,
     participantId: Number
   }
@@ -61,9 +62,9 @@ export default class extends Controller {
   }
 
   handleBeforeUnload(event) {
-    if (this.isHostValue && this.recordingValue) {
-      // Use sendBeacon for reliable delivery on tab close
-      const url = this.stopUrlValue
+    if (this.isHostValue) {
+      // End room when host closes tab (also stops recording if active)
+      const url = this.endUrlValue
       const csrfToken = document.querySelector('meta[name="csrf-token"]').content
       navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
     }
@@ -925,9 +926,9 @@ export default class extends Controller {
     // Remove beforeunload listener
     window.removeEventListener("beforeunload", this.boundBeforeUnload)
 
-    // Stop recording if host is recording
-    if (this.isHostValue && this.recordingValue) {
-      const url = this.stopUrlValue
+    // End room if host (also stops recording)
+    if (this.isHostValue) {
+      const url = this.endUrlValue
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
       if (csrfToken) {
         navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
@@ -942,17 +943,17 @@ export default class extends Controller {
   }
 
   async leave() {
-    // Stop recording if host is recording
-    if (this.isHostValue && this.recordingValue) {
+    // End room if host (also stops recording)
+    if (this.isHostValue) {
       try {
-        await fetch(this.stopUrlValue, {
+        await fetch(this.endUrlValue, {
           method: "POST",
           headers: {
             "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
           }
         })
       } catch (e) {
-        console.error("Failed to stop recording on leave:", e)
+        console.error("Failed to end room on leave:", e)
       }
     }
 

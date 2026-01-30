@@ -9,6 +9,7 @@ Rails.application.routes.draw do
       post :reject_participant
       post :start_recording
       post :stop_recording
+      post :end_room
     end
     resources :recordings, only: [:index, :show] do
       collection do
