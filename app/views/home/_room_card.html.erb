@@ -34,8 +34,10 @@
             Enregistrements
           <% end %>
         <% end %>
-        <%= link_to room_path(room), class: "text-gray-600 hover:text-gray-900" do %>
-          Voir
+        <% unless room.ended? %>
+          <%= link_to room_path(room), class: "text-gray-600 hover:text-gray-900" do %>
+            Rejoindre
+          <% end %>
         <% end %>
       </div>
     </div>
