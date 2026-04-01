@@ -1,6 +1,6 @@
-# hmeet
+# HMeet
 
-Application de visioconference avec transcription en temps reel.
+Application de visioconference avec transcription en temps reel, generation de resume et extraction de TODOs.
 
 ## Stack
 
@@ -44,11 +44,11 @@ bin/rails db:setup
 ```bash
 # config/credentials.yml.enc (via bin/rails credentials:edit)
 openai:
-  api_key: sk-xxx
+  api_key: <YOUR_OPENAI_API_KEY>
 
 livekit:
-  api_key: devkey
-  api_secret: secret
+  api_key: <YOUR_LIVEKIT_API_KEY>
+  api_secret: <YOUR_LIVEKIT_API_SECRET>
   url: ws://localhost:7880
   host: http://localhost:7880
 ```
@@ -60,7 +60,7 @@ docker run --rm \
   -p 7880:7880 \
   -p 7881:7881/udp \
   -p 7882:7882/udp \
-  -e LIVEKIT_KEYS="devkey: secret" \
+  -e LIVEKIT_KEYS="<YOUR_API_KEY>: <YOUR_API_SECRET>" \
   livekit/livekit-server
 ```
 
@@ -120,12 +120,12 @@ services:
       - "3000:3000"
     environment:
       - RAILS_ENV=production
-      - DATABASE_URL=postgres://postgres:password@db:5432/hmeet
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD}@db:5432/hmeet
       - REDIS_URL=redis://redis:6379
       - LIVEKIT_URL=wss://livekit.example.com
       - LIVEKIT_HOST=http://livekit:7880
-      - LIVEKIT_API_KEY=devkey
-      - LIVEKIT_API_SECRET=secret
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
       - SECRET_KEY_BASE=${SECRET_KEY_BASE}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     volumes:
@@ -140,7 +140,7 @@ services:
     command: bin/jobs
     environment:
       - RAILS_ENV=production
-      - DATABASE_URL=postgres://postgres:password@db:5432/hmeet
+      - DATABASE_URL=postgres://postgres:${POSTGRES_PASSWORD}@db:5432/hmeet
       - REDIS_URL=redis://redis:6379
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     volumes:
@@ -154,7 +154,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
-      - POSTGRES_PASSWORD=password
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=hmeet
 
   redis:
@@ -200,14 +200,14 @@ rtc:
   port_range_end: 7882
   use_external_ip: true
 keys:
-  devkey: secret
+  <YOUR_API_KEY>: <YOUR_API_SECRET>
 ```
 
 #### config/egress.yaml
 
 ```yaml
-api_key: devkey
-api_secret: secret
+api_key: <YOUR_API_KEY>
+api_secret: <YOUR_API_SECRET>
 ws_url: ws://livekit:7880
 redis:
   address: redis:6379
@@ -272,7 +272,7 @@ server {
 
 ```bash
 # 1. Cloner le repo
-git clone git@github.com:xxx/hmeet.git
+git clone git@github.com:hadrienblanc/hmeet.git
 cd hmeet
 
 # 2. Configurer les variables d'environnement
