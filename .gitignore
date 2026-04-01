@@ -35,3 +35,21 @@
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Deploy & secrets
+/.kamal/
+/bin/kamal
+/config/deploy.yml
+/config/credentials.yml.enc
+
+# Local config
+/livekit.yaml
+/egress.yaml
+/scripts/
+
+# Project-specific docs (not for public)
+CLAUDE.md
+LEARNING.md
+PLANNING.md
+screen.md
+ui.md
