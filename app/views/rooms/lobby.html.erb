@@ -1,12 +1,13 @@
-<div class="min-h-[calc(100vh-73px)] flex items-start justify-center pt-24">
+<div class="min-h-[calc(100vh-73px)] flex items-start justify-center pt-24"
+     data-controller="lobby">
   <div class="w-full max-w-md text-center space-y-8">
     <div class="space-y-2">
-      <h1 class="text-2xl font-semibold text-gray-900">Pret a rejoindre ?</h1>
+      <h1 class="text-2xl font-semibold text-gray-900">Prêt à rejoindre ?</h1>
       <p class="text-gray-500">Room : <span class="font-mono"><%= @room.code %></span></p>
     </div>
 
     <!-- Audio level bars -->
-    <div id="audio-level" class="flex justify-center items-end space-x-1 h-8">
+    <div data-lobby-target="audioLevel" class="flex justify-center items-end space-x-1 h-8">
       <div class="audio-bar w-1.5 bg-gray-300 rounded-sm transition-all duration-75" style="height: 20%"></div>
       <div class="audio-bar w-1.5 bg-gray-300 rounded-sm transition-all duration-75" style="height: 20%"></div>
       <div class="audio-bar w-1.5 bg-gray-300 rounded-sm transition-all duration-75" style="height: 20%"></div>
@@ -17,21 +18,21 @@
     </div>
 
     <div class="bg-gray-900 aspect-video rounded-lg flex items-center justify-center">
-      <video id="local-video" autoplay muted playsinline class="w-full h-full rounded-lg object-cover hidden"></video>
-      <div id="video-placeholder" class="text-gray-500 text-sm">Camera preview</div>
+      <video data-lobby-target="video" autoplay muted playsinline class="w-full h-full rounded-lg object-cover hidden"></video>
+      <div data-lobby-target="placeholder" class="text-gray-500 text-sm">Camera preview</div>
     </div>
 
     <div class="flex justify-center items-center space-x-4">
-      <button id="toggle-mic" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
-          <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
-          </svg>
-          <svg class="w-5 h-5 icon-off hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
-          </svg>
-        </button>
-      <button id="toggle-camera" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+      <button data-action="click->lobby#toggleMic" data-lobby-target="micBtn" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
+        <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+        </svg>
+        <svg class="w-5 h-5 icon-off hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3l18 18"/>
+        </svg>
+      </button>
+      <button data-action="click->lobby#toggleCamera" data-lobby-target="cameraBtn" type="button" class="p-3 rounded-full bg-gray-800 text-white hover:bg-gray-700">
         <svg class="w-5 h-5 icon-on" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
         </svg>
@@ -44,7 +45,7 @@
 
     <% if user_signed_in? %>
       <div class="space-y-2">
-        <p class="text-gray-600 text-sm">Connecte en tant que <%= current_user.email %></p>
+        <p class="text-gray-600 text-sm">Connecté en tant que <%= current_user.email %></p>
         <%= link_to "Rejoindre", waiting_room_path(@room), class: "inline-block bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md", data: { turbo: false } %>
       </div>
     <% else %>
@@ -55,102 +56,12 @@
                  class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-400">
         </div>
         <button type="submit" class="w-full bg-gray-900 text-white hover:bg-gray-800 text-sm px-6 py-2 rounded-md">
-          Rejoindre en tant qu'invite
+          Rejoindre en tant qu'invité
         </button>
       <% end %>
       <p class="text-gray-500 text-sm">
-        ou <%= link_to "connectez-vous", new_user_session_path, class: "underline hover:text-gray-700" %> pour creer des reunions
+        ou <%= link_to "connectez-vous", new_user_session_path, class: "underline hover:text-gray-700" %> pour créer des réunions
       </p>
     <% end %>
   </div>
 </div>
-
-<script type="module">
-  const video = document.getElementById('local-video');
-  const placeholder = document.getElementById('video-placeholder');
-  const micBtn = document.getElementById('toggle-mic');
-  const cameraBtn = document.getElementById('toggle-camera');
-  const audioLevelContainer = document.getElementById('audio-level');
-  const audioBars = audioLevelContainer.querySelectorAll('.audio-bar');
-
-  let stream = null;
-  let micEnabled = true;
-  let cameraEnabled = true;
-  let audioContext = null;
-  let audioAnalyzer = null;
-
-  navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-    .then(s => {
-      stream = s;
-      video.srcObject = stream;
-      video.classList.remove('hidden');
-      placeholder.classList.add('hidden');
-      setupAudioAnalyzer();
-    })
-    .catch(err => {
-      placeholder.textContent = 'Camera non disponible';
-    });
-
-  function setupAudioAnalyzer() {
-    audioContext = new AudioContext();
-    const source = audioContext.createMediaStreamSource(stream);
-    audioAnalyzer = audioContext.createAnalyser();
-    audioAnalyzer.fftSize = 256;
-    audioAnalyzer.smoothingTimeConstant = 0.5;
-    source.connect(audioAnalyzer);
-    updateAudioLevel();
-  }
-
-  function updateAudioLevel() {
-    if (!audioAnalyzer) {
-      requestAnimationFrame(updateAudioLevel);
-      return;
-    }
-
-    const dataArray = new Uint8Array(audioAnalyzer.frequencyBinCount);
-    audioAnalyzer.getByteFrequencyData(dataArray);
-
-    // Calculate level from voice frequencies
-    const voiceRange = dataArray.slice(0, 32);
-    const sum = voiceRange.reduce((a, b) => a + b, 0);
-    const level = sum / voiceRange.length / 255;
-
-    // Update bars
-    audioBars.forEach((bar, index) => {
-      const threshold = index * 0.08;
-      if (level > threshold && micEnabled) {
-        const height = Math.min(100, 20 + (level * 400));
-        bar.style.height = `${height}%`;
-        bar.classList.remove('bg-gray-300');
-        bar.classList.add('bg-gray-700');
-      } else {
-        bar.style.height = '20%';
-        bar.classList.remove('bg-gray-700');
-        bar.classList.add('bg-gray-300');
-      }
-    });
-
-    requestAnimationFrame(updateAudioLevel);
-  }
-
-  micBtn.addEventListener('click', () => {
-    if (!stream) return;
-    micEnabled = !micEnabled;
-    stream.getAudioTracks().forEach(track => track.enabled = micEnabled);
-    micBtn.querySelector('.icon-on').classList.toggle('hidden', !micEnabled);
-    micBtn.querySelector('.icon-off').classList.toggle('hidden', micEnabled);
-  });
-
-  cameraBtn.addEventListener('click', () => {
-    if (!stream) return;
-    cameraEnabled = !cameraEnabled;
-    stream.getVideoTracks().forEach(track => track.enabled = cameraEnabled);
-    cameraBtn.querySelector('.icon-on').classList.toggle('hidden', !cameraEnabled);
-    cameraBtn.querySelector('.icon-off').classList.toggle('hidden', cameraEnabled);
-    video.classList.toggle('hidden', !cameraEnabled);
-    placeholder.classList.toggle('hidden', cameraEnabled);
-    if (!cameraEnabled) {
-      placeholder.textContent = 'Camera desactivee';
-    }
-  });
-</script>

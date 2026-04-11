@@ -49,7 +49,7 @@ export default class extends Controller {
       this.updateControlButtons()
       this.startAudioLevelMonitoring()
 
-      setTimeout(() => this.updateParticipantList(), 500)
+      this.participantListTimeout = setTimeout(() => this.updateParticipantList(), 500)
 
       this.setupTranscriptionChannel()
       this.setupSpeechRecognition()
@@ -157,6 +157,20 @@ export default class extends Controller {
 
     this.room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       this.updateActiveSpeakers(speakers)
+    })
+
+    this.room.on(RoomEvent.Reconnecting, () => {
+      this.showConnectionStatus("Reconnexion en cours...")
+    })
+
+    this.room.on(RoomEvent.Reconnected, () => {
+      this.hideConnectionStatus()
+    })
+
+    this.room.on(RoomEvent.Disconnected, () => {
+      if (!this.intentionalDisconnect) {
+        this.showConnectionStatus("Déconnecté — rechargez la page")
+      }
     })
 
     this.room.on(RoomEvent.RecordingStatusChanged, (isRecording) => {
@@ -540,9 +554,13 @@ export default class extends Controller {
   }
 
   async shareScreen() {
-    const enabled = this.room.localParticipant.isScreenShareEnabled
-    await this.room.localParticipant.setScreenShareEnabled(!enabled)
-    this.updateControlButtons()
+    try {
+      const enabled = this.room.localParticipant.isScreenShareEnabled
+      await this.room.localParticipant.setScreenShareEnabled(!enabled)
+      this.updateControlButtons()
+    } catch (e) {
+      console.warn("Screen share failed:", e)
+    }
   }
 
   async toggleRecording() {
@@ -732,7 +750,7 @@ export default class extends Controller {
     this.recognition.onend = () => {
       // Restart if still recording
       if (this.recordingValue && this.recognition) {
-        setTimeout(() => {
+        this.recognitionRestartTimeout = setTimeout(() => {
           try {
             this.recognition.start()
           } catch (e) {
@@ -946,13 +964,36 @@ export default class extends Controller {
     }
   }
 
+  showConnectionStatus(message) {
+    let banner = document.getElementById("connection-status")
+    if (!banner) {
+      banner = document.createElement("div")
+      banner.id = "connection-status"
+      banner.className = "fixed top-0 left-0 right-0 bg-yellow-600 text-white text-center py-2 text-sm z-50"
+      document.body.prepend(banner)
+    }
+    banner.textContent = message
+  }
+
+  hideConnectionStatus() {
+    document.getElementById("connection-status")?.remove()
+  }
+
   disconnect() {
     window.removeEventListener("beforeunload", this.boundBeforeUnload)
 
+    this.intentionalDisconnect = true
     this.sendEndRoomBeacon()
+
+    // Clear all timeouts
+    clearTimeout(this.captionTimeout)
+    clearTimeout(this.participantListTimeout)
+    clearTimeout(this.recognitionRestartTimeout)
 
     this.stopAudioLevelMonitoring()
     this.stopSpeechRecognition()
+    this.recognition = null
+
     this.transcriptionChannel?.unsubscribe()
     this.chatChannel?.unsubscribe()
     this.room?.disconnect()

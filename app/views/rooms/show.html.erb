@@ -59,7 +59,10 @@
           <div class="p-3 border-b border-gray-700">
             <h3 class="text-white font-medium text-sm">En attente</h3>
           </div>
-          <div id="pending_participants" class="p-2 border-b border-gray-700">
+          <div id="pending_participants" class="p-2 border-b border-gray-700"
+               data-controller="pending"
+               data-pending-accept-url-value="<%= accept_participant_room_path(@room) %>"
+               data-pending-reject-url-value="<%= reject_participant_room_path(@room) %>">
             <%= render "rooms/pending_participants", room: @room %>
           </div>
         <% end %>
@@ -215,48 +218,3 @@
 </style>
 
 
-<script>
-  function acceptParticipant(participantId, button) {
-    const row = button.closest('[data-participant-id]')
-
-    fetch('<%= accept_participant_room_path(@room) %>', {
-      method: 'POST',
-      headers: {
-        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: `participant_id=${participantId}`
-    }).then(response => {
-      if (response.ok && row) {
-        row.remove()
-        updatePendingCount()
-      }
-    })
-  }
-
-  function rejectParticipant(participantId, button) {
-    const row = button.closest('[data-participant-id]')
-
-    fetch('<%= reject_participant_room_path(@room) %>', {
-      method: 'POST',
-      headers: {
-        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: `participant_id=${participantId}`
-    }).then(response => {
-      if (response.ok && row) {
-        row.remove()
-        updatePendingCount()
-      }
-    })
-  }
-
-  function updatePendingCount() {
-    const container = document.getElementById('pending_participants')
-    const rows = container?.querySelectorAll('[data-participant-id]') || []
-    if (rows.length === 0 && container) {
-      container.innerHTML = '<p class="text-gray-400 text-sm text-center py-2">Aucune demande en attente</p>'
-    }
-  }
-</script>
