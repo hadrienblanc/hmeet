@@ -28,7 +28,6 @@ describe("RoomController", () => {
            data-room-code-value="testcode"
            data-room-participant-id-value="1">
         <div data-room-target="grid"></div>
-        <span data-room-target="unreadBadge" class="hidden"></span>
       </div>
     `
     application = Application.start()
@@ -136,43 +135,7 @@ describe("RoomController", () => {
     })
   })
 
-  describe("updateUnreadBadge", () => {
-    function getController() {
-      const element = document.querySelector("[data-controller='room']")
-      return application.getControllerForElementAndIdentifier(element, "room")
-    }
-
-    it("shows badge with count", async () => {
-      await vi.waitFor(() => getController())
-      const ctrl = getController()
-      ctrl.unreadCount = 5
-      ctrl.updateUnreadBadge()
-
-      const badge = document.querySelector("[data-room-target='unreadBadge']")
-      expect(badge.classList.contains("hidden")).toBe(false)
-      expect(badge.textContent).toBe("5")
-    })
-
-    it("hides badge when count is 0", async () => {
-      await vi.waitFor(() => getController())
-      const ctrl = getController()
-      ctrl.unreadCount = 0
-      ctrl.updateUnreadBadge()
-
-      const badge = document.querySelector("[data-room-target='unreadBadge']")
-      expect(badge.classList.contains("hidden")).toBe(true)
-    })
-
-    it("caps at 99+", async () => {
-      await vi.waitFor(() => getController())
-      const ctrl = getController()
-      ctrl.unreadCount = 150
-      ctrl.updateUnreadBadge()
-
-      const badge = document.querySelector("[data-room-target='unreadBadge']")
-      expect(badge.textContent).toBe("99+")
-    })
-  })
+  // updateUnreadBadge moved to chat_controller — tested in chat_controller.test.js
 
   describe("showConnectionStatus / hideConnectionStatus", () => {
     function getController() {
