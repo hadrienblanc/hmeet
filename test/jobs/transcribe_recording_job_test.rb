@@ -1,6 +1,7 @@
 require "test_helper"
 
 class TranscribeRecordingJobTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   fixtures :users, :rooms
 
   setup do
@@ -75,5 +76,67 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
 
     recording.reload
     assert_equal "existing", recording.transcript
+  end
+
+  test "skips when file does not exist" do
+    recording = @room.recordings.create!(
+      status: :processing,
+      egress_id: "EG_nofile",
+      started_at: 1.minute.ago,
+      ended_at: Time.current,
+      file_path: "nonexistent.ogg"
+    )
+
+    TranscribeRecordingJob.perform_now(recording.id)
+
+    recording.reload
+    assert recording.processing?
+  end
+
+  test "enqueues GenerateSummaryJob after success" do
+    recording = @room.recordings.create!(
+      status: :processing,
+      egress_id: "EG_chain",
+      started_at: 1.minute.ago,
+      ended_at: Time.current,
+      file_path: "chain_test.ogg"
+    )
+
+    temp_file = Rails.root.join("storage/recordings/chain_test.ogg")
+    FileUtils.mkdir_p(temp_file.dirname)
+    File.write(temp_file, "fake audio")
+
+    TranscriptionService.define_singleton_method(:transcribe) { |_| "Transcribed" }
+
+    assert_enqueued_with(job: GenerateSummaryJob) do
+      TranscribeRecordingJob.perform_now(recording.id)
+    end
+  ensure
+    File.delete(temp_file) if temp_file && File.exist?(temp_file)
+  end
+
+  test "re-raises unexpected errors after marking failed" do
+    recording = @room.recordings.create!(
+      status: :processing,
+      egress_id: "EG_unexpected",
+      started_at: 1.minute.ago,
+      ended_at: Time.current,
+      file_path: "unexpected_test.ogg"
+    )
+
+    temp_file = Rails.root.join("storage/recordings/unexpected_test.ogg")
+    FileUtils.mkdir_p(temp_file.dirname)
+    File.write(temp_file, "fake audio")
+
+    TranscriptionService.define_singleton_method(:transcribe) { |_| raise RuntimeError, "Unexpected" }
+
+    assert_raises(RuntimeError) do
+      TranscribeRecordingJob.perform_now(recording.id)
+    end
+
+    recording.reload
+    assert recording.failed?
+  ensure
+    File.delete(temp_file) if temp_file && File.exist?(temp_file)
   end
 end
