@@ -34,8 +34,13 @@ class RecordingsController < ApplicationController
 
     if request.headers["Range"]
       range = request.headers["Range"].gsub("bytes=", "").split("-")
-      start_byte = range[0].to_i
+      start_byte = [range[0].to_i, 0].max
       end_byte = range[1].present? ? range[1].to_i : file_size - 1
+      end_byte = [end_byte, file_size - 1].min
+      start_byte = [start_byte, file_size - 1].min
+
+      return head :range_not_satisfiable if start_byte > end_byte
+
       length = end_byte - start_byte + 1
 
       response.headers["Content-Range"] = "bytes #{start_byte}-#{end_byte}/#{file_size}"
