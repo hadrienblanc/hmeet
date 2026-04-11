@@ -1,6 +1,7 @@
 require "test_helper"
 
 class RoomTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   fixtures :users, :rooms, :participants
 
   setup do
@@ -64,5 +65,92 @@ class RoomTest < ActiveSupport::TestCase
 
   test "host? returns false for non-host" do
     assert_not @room.host?(users(:two))
+  end
+
+  test "active? is true when started and not ended" do
+    @room.update!(started_at: Time.current, ended_at: nil)
+    assert @room.active?
+  end
+
+  test "active? is false when not started" do
+    @room.update!(started_at: nil, ended_at: nil)
+    assert_not @room.active?
+  end
+
+  test "active? is false when ended" do
+    @room.update!(started_at: 1.hour.ago, ended_at: Time.current)
+    assert_not @room.active?
+  end
+
+  test "ended? returns true when ended_at present" do
+    @room.update!(ended_at: Time.current)
+    assert @room.ended?
+  end
+
+  test "ended? returns false when ended_at nil" do
+    @room.update!(ended_at: nil)
+    assert_not @room.ended?
+  end
+
+  test "host returns first host participant" do
+    host = @room.host
+    assert host.host?
+    assert_equal users(:one), host.user
+  end
+
+  test "pending_participants returns only pending" do
+    @room.participants.create!(guest_name: "Pending Guy", status: :pending)
+    assert_equal 1, @room.pending_participants.count
+    assert @room.pending_participants.first.pending?
+  end
+
+  test "accepted_participants returns only accepted" do
+    count = @room.accepted_participants.count
+    assert count > 0
+    @room.accepted_participants.each { |p| assert p.accepted? }
+  end
+
+  test "code must be unique" do
+    room2 = Room.new(user: users(:two), code: @room.code)
+    assert_not room2.valid?
+    assert_includes room2.errors[:code], "has already been taken"
+  end
+
+  test "does not overwrite manually set code" do
+    room = Room.new(user: users(:one), code: "mycode12")
+    room.save!
+    assert_equal "mycode12", room.code
+  end
+
+  test "start_recording! raises on LiveKit error" do
+    mock_response = OpenStruct.new(error: "LiveKit down", data: nil)
+    LivekitService.define_singleton_method(:start_recording) { |**_| mock_response }
+
+    assert_raises(RuntimeError) { @room.start_recording! }
+  end
+
+  test "stop_recording! raises on LiveKit error" do
+    @room.recordings.create!(status: :recording, egress_id: "EG_err", started_at: 1.minute.ago)
+
+    mock_response = OpenStruct.new(error: "Stop failed", data: nil)
+    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
+
+    assert_raises(RuntimeError) { @room.stop_recording! }
+  end
+
+  test "stop_recording! enqueues TranscribeRecordingJob" do
+    @room.recordings.create!(status: :recording, egress_id: "EG_job", started_at: 1.minute.ago)
+
+    mock_data = OpenStruct.new(file_results: [])
+    mock_response = OpenStruct.new(error: nil, data: mock_data)
+    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
+
+    assert_enqueued_with(job: TranscribeRecordingJob) do
+      @room.stop_recording!
+    end
+  end
+
+  test "stop_recording! returns nil when no active recording" do
+    assert_nil @room.stop_recording!
   end
 end
