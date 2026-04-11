@@ -151,9 +151,12 @@ class RoomsController < ApplicationController
 
   def find_or_create_participant
     if user_signed_in?
-      @room.participants.find_or_create_by(user: current_user) do |p|
+      participant = @room.participants.find_or_create_by(user: current_user) do |p|
         p.status = :pending
       end
+      # Allow re-entry if previously rejected
+      participant.update!(status: :pending) if participant.rejected?
+      participant
     else
       # Guest participant - check session first
       participant_id = session["participant_#{@room.id}"]
