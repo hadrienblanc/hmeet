@@ -1,0 +1,31 @@
+{
+  "name": "hmeet",
+  "version": "1.0.0",
+  "description": "Application de visioconference avec transcription en temps reel, generation de resume et extraction de TODOs.",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hadrienblanc/hmeet.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/hadrienblanc/hmeet/issues"
+  },
+  "homepage": "https://github.com/hadrienblanc/hmeet#readme",
+  "devDependencies": {
+    "@hotwired/stimulus": "^3.2.2",
+    "jsdom": "^29.0.2",
+    "vitest": "^4.1.4"
+  }
+}
