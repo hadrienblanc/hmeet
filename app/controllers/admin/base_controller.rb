@@ -1,11 +1,10 @@
 class Admin::BaseController < ApplicationController
   before_action :authenticate_user!
-  # TODO: Add admin check when roles are implemented
-  # before_action :require_admin
+  before_action :require_admin
 
   private
 
-  # def require_admin
-  #   redirect_to root_path unless current_user.admin?
-  # end
+  def require_admin
+    redirect_to root_path, alert: "Accès non autorisé" unless current_user.admin?
+  end
 end
