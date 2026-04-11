@@ -331,7 +331,7 @@ export default class extends Controller {
 
     container.innerHTML = `
       <div class="absolute bottom-2 left-2 text-white text-sm bg-black/50 px-2 py-1 rounded z-10">
-        ${name} - Partage d'écran
+        ${this.escapeHtml(name)} - Partage d'écran
       </div>
     `
     container.prepend(element)
@@ -440,13 +440,14 @@ export default class extends Controller {
       container.className = "relative bg-gray-800 rounded-lg overflow-hidden flex items-center justify-center"
     }
 
+    const safeName = this.escapeHtml(data.name)
     container.innerHTML = `
       <div class="video-container absolute inset-0"></div>
       <div class="avatar-placeholder flex items-center justify-center">
-        <span class="text-white text-lg">${data.name}</span>
+        <span class="text-white text-lg">${safeName}</span>
       </div>
       <div class="absolute bottom-2 left-2 flex items-center space-x-2">
-        <span class="text-white text-sm bg-black/50 px-2 py-1 rounded">${data.name}</span>
+        <span class="text-white text-sm bg-black/50 px-2 py-1 rounded">${safeName}</span>
         <span class="mic-indicator hidden text-white bg-red-500/80 p-1 rounded">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
@@ -628,7 +629,7 @@ export default class extends Controller {
       const item = document.createElement("div")
       item.className = "flex items-center justify-between p-2 rounded hover:bg-gray-700"
       item.innerHTML = `
-        <span class="text-white text-sm truncate flex-1">${data.name}</span>
+        <span class="text-white text-sm truncate flex-1">${this.escapeHtml(data.name)}</span>
         <div class="flex items-center space-x-1 ml-2">
           ${isMuted ? `
             <span class="text-gray-400" title="Micro coupé">
