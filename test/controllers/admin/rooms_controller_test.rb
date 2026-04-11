@@ -14,7 +14,15 @@ class Admin::RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
-  test "index shows all rooms" do
+  test "non-admin user is redirected" do
+    sign_in @user
+
+    get admin_rooms_path
+    assert_redirected_to root_path
+  end
+
+  test "admin user can access index" do
+    @user.update!(admin: true)
     sign_in @user
 
     get admin_rooms_path
