@@ -6,6 +6,8 @@ class ChatChannelTest < ActionCable::Channel::TestCase
   setup do
     @room = rooms(:one)
     @participant = participants(:host_one)
+    # Stub the connection with authorized participant IDs
+    stub_connection(current_participant_ids: [@participant.id, participants(:guest_one).id])
   end
 
   test "subscribes to room chat stream" do
@@ -70,19 +72,38 @@ class ChatChannelTest < ActionCable::Channel::TestCase
     end
   end
 
+  test "send_message rejects unauthorized participant_id" do
+    # Connect as user two who is NOT in current_participant_ids
+    stub_connection(current_participant_ids: [99999])
+    subscribe(room_code: @room.code)
+
+    assert_no_difference "ChatMessage.count" do
+      perform :send_message, {
+        participant_id: @participant.id,
+        content: "Spoofed message"
+      }
+    end
+  end
+
+  test "send_message rejects pending participant" do
+    pending_participant = @room.participants.create!(guest_name: "Pending", status: :pending)
+    stub_connection(current_participant_ids: [pending_participant.id])
+    subscribe(room_code: @room.code)
+
+    assert_no_difference "ChatMessage.count" do
+      perform :send_message, {
+        participant_id: pending_participant.id,
+        content: "Should not work"
+      }
+    end
+  end
+
   test "broadcast includes sender name and timestamp" do
     subscribe(room_code: @room.code)
 
     perform :send_message, {
       participant_id: @participant.id,
       content: "Test message"
-    }
-
-    message = ChatMessage.last
-    expected_broadcast = {
-      sender: @participant.display_name,
-      content: "Test message",
-      timestamp: message.created_at.strftime("%H:%M")
     }
 
     assert_broadcasts "chat_#{@room.code}", 1
