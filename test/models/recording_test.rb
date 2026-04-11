@@ -32,4 +32,55 @@ class RecordingTest < ActiveSupport::TestCase
     recording = Recording.new(room: @room)
     assert_not recording.file_exists?
   end
+
+  test "file_exists? returns true when file exists" do
+    dir = Rails.root.join("storage/recordings")
+    FileUtils.mkdir_p(dir)
+    test_file = dir.join("exists_test.ogg")
+    File.write(test_file, "content")
+
+    recording = Recording.new(room: @room, file_path: "exists_test.ogg")
+    assert recording.file_exists?
+  ensure
+    File.delete(test_file) if test_file && File.exist?(test_file)
+  end
+
+  test "file_exists? returns false when file_path set but file missing" do
+    recording = Recording.new(room: @room, file_path: "nonexistent.ogg")
+    assert_not recording.file_exists?
+  end
+
+  test "failed status" do
+    recording = Recording.new(room: @room, status: :failed, started_at: Time.current)
+    assert recording.failed?
+  end
+
+  test "full_path joins storage/recordings with filename" do
+    recording = Recording.new(room: @room, file_path: "/some/path/audio.ogg")
+    assert_equal Rails.root.join("storage/recordings", "audio.ogg").to_s, recording.full_path.to_s
+  end
+
+  test "full_path returns nil without file_path" do
+    recording = Recording.new(room: @room, file_path: nil)
+    assert_nil recording.full_path
+  end
+
+  test "filename extracts basename" do
+    recording = Recording.new(file_path: "/recordings/room_123.ogg")
+    assert_equal "room_123.ogg", recording.filename
+  end
+
+  test "filename returns nil for blank file_path" do
+    recording = Recording.new(file_path: nil)
+    assert_nil recording.filename
+  end
+
+  test "recent scope orders by created_at desc" do
+    old = @room.recordings.create!(status: :completed, started_at: 2.hours.ago, egress_id: "EG_old")
+    new_rec = @room.recordings.create!(status: :completed, started_at: 1.hour.ago, egress_id: "EG_new")
+
+    recent = @room.recordings.recent
+    assert_equal new_rec, recent.first
+    assert_equal old, recent.last
+  end
 end
