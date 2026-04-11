@@ -42,39 +42,42 @@ class Room < ApplicationRecord
   end
 
   def start_recording!
-    return current_recording if recording?
+    with_lock do
+      return current_recording if recording?
 
-    response = LivekitService.start_recording(room_name: code)
-    raise response.error if response.error
+      response = LivekitService.start_recording(room_name: code)
+      raise response.error if response.error
 
-    recordings.create!(
-      egress_id: response.data.egress_id,
-      status: :recording,
-      started_at: Time.current
-    )
+      recordings.create!(
+        egress_id: response.data.egress_id,
+        status: :recording,
+        started_at: Time.current
+      )
+    end
   end
 
   def stop_recording!
-    rec = current_recording
-    return unless rec
+    with_lock do
+      rec = current_recording
+      return unless rec
 
-    response = LivekitService.stop_recording(egress_id: rec.egress_id)
-    raise response.error if response.error
+      response = LivekitService.stop_recording(egress_id: rec.egress_id)
+      raise response.error if response.error
 
-    # Extract file path from response
-    egress_info = response.data
-    file_path = egress_info.file_results&.first&.filename || "#{code}_#{rec.started_at.to_i}.ogg"
+      egress_info = response.data
+      file_path = egress_info.file_results&.first&.filename || "#{code}_#{rec.started_at.to_i}.ogg"
 
-    rec.update!(
-      status: :processing,
-      ended_at: Time.current,
-      file_path: file_path,
-      duration: (Time.current - rec.started_at).to_i
-    )
+      rec.update!(
+        status: :processing,
+        ended_at: Time.current,
+        file_path: file_path,
+        duration: (Time.current - rec.started_at).to_i
+      )
 
-    TranscribeRecordingJob.perform_later(rec.id)
+      TranscribeRecordingJob.perform_later(rec.id)
 
-    rec
+      rec
+    end
   end
 
   private
