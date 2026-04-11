@@ -114,13 +114,12 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
 
     post retry_transcription_room_recording_path(@room, @recording)
     assert_redirected_to room_recording_path(@room, @recording)
-    assert_equal "Action reservee a l'hote", flash[:alert]
+    assert_equal "Action réservée à l'hôte", flash[:alert]
   end
 
   test "retry_transcription resets and re-enqueues job" do
     sign_in @user
 
-    # Create test file
     FileUtils.mkdir_p(Rails.root.join("storage/recordings"))
     test_file = Rails.root.join("storage/recordings/test_retry.ogg")
     File.write(test_file, "test audio content")
@@ -135,8 +134,70 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert @recording.processing?
     assert_nil @recording.transcript
     assert_nil @recording.summary
+  ensure
+    File.delete(test_file) if test_file && File.exist?(test_file)
+  end
 
-    # Cleanup
-    File.delete(test_file) if File.exist?(test_file)
+  test "retry_transcription redirects when file not found" do
+    sign_in @user
+    @recording.update!(file_path: nil)
+
+    post retry_transcription_room_recording_path(@room, @recording)
+    assert_redirected_to room_recording_path(@room, @recording)
+  end
+
+  test "rejected participant cannot access recordings" do
+    other_user = users(:two)
+    @room.participants.create!(user: other_user, status: :rejected)
+    sign_in other_user
+
+    get room_recordings_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "stream returns 404 when file not found" do
+    sign_in @user
+    @recording.update!(file_path: nil)
+
+    get stream_room_recording_path(@room, @recording)
+    assert_response :not_found
+  end
+
+  test "stream sends file with correct headers" do
+    sign_in @user
+
+    FileUtils.mkdir_p(Rails.root.join("storage/recordings"))
+    test_file = Rails.root.join("storage/recordings/stream_test.ogg")
+    File.write(test_file, "x" * 1000)
+    @recording.update!(file_path: "stream_test.ogg")
+
+    get stream_room_recording_path(@room, @recording)
+    assert_response :success
+    assert_equal "bytes", response.headers["Accept-Ranges"]
+  ensure
+    File.delete(test_file) if test_file && File.exist?(test_file)
+  end
+
+  test "stream handles Range header with 206" do
+    sign_in @user
+
+    FileUtils.mkdir_p(Rails.root.join("storage/recordings"))
+    test_file = Rails.root.join("storage/recordings/range_test.ogg")
+    File.write(test_file, "x" * 1000)
+    @recording.update!(file_path: "range_test.ogg")
+
+    get stream_room_recording_path(@room, @recording), headers: { "Range" => "bytes=0-499" }
+    assert_response 206
+    assert_equal "bytes 0-499/1000", response.headers["Content-Range"]
+    assert_equal "500", response.headers["Content-Length"]
+  ensure
+    File.delete(test_file) if test_file && File.exist?(test_file)
+  end
+
+  test "all action lists all recordings" do
+    sign_in @user
+
+    get all_room_recordings_path(@room)
+    assert_response :success
   end
 end
