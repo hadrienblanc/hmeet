@@ -26,7 +26,7 @@ class GenerateSummaryJob < ApplicationJob
   def build_transcript(recording)
     return recording.transcript if recording.transcript.present?
 
-    segments = recording.transcript_segments.live.chronological
+    segments = recording.transcript_segments.live.chronological.includes(:participant)
     return nil if segments.empty?
 
     segments.map { |s| "#{s.speaker_name}: #{s.text}" }.join("\n")
