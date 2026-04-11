@@ -8,15 +8,15 @@ class TranscriptionService
   def transcribe(file_path)
     raise TranscriptionError, "File not found: #{file_path}" unless File.exist?(file_path)
 
-    response = client.audio.transcribe(
-      parameters: {
-        model: "whisper-1",
-        file: File.open(file_path, "rb"),
-        response_format: "text"
-      }
-    )
-
-    response
+    File.open(file_path, "rb") do |file|
+      client.audio.transcribe(
+        parameters: {
+          model: "whisper-1",
+          file: file,
+          response_format: "text"
+        }
+      )
+    end
   end
 
   private

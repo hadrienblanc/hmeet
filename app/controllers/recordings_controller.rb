@@ -56,7 +56,7 @@ class RecordingsController < ApplicationController
 
   def retry_transcription
     unless @room.host?(current_user)
-      return redirect_to room_recording_path(@room, @recording), alert: "Action reservee a l'hote"
+      return redirect_to room_recording_path(@room, @recording), alert: "Action réservée à l'hôte"
     end
 
     unless @recording.file_exists?
@@ -66,7 +66,7 @@ class RecordingsController < ApplicationController
     @recording.update!(status: :processing, transcript: nil, summary: nil, todos: nil)
     TranscribeRecordingJob.perform_later(@recording.id)
 
-    redirect_to room_recording_path(@room, @recording), notice: "Transcription relancee"
+    redirect_to room_recording_path(@room, @recording), notice: "Transcription relancée"
   end
 
   private
@@ -81,8 +81,8 @@ class RecordingsController < ApplicationController
 
   def authorize_access!
     # Only room participants can view recordings
-    unless @room.participants.exists?(user: current_user)
-      redirect_to root_path, alert: "Acces non autorise"
+    unless @room.participants.accepted.exists?(user: current_user)
+      redirect_to root_path, alert: "Accès non autorisé"
     end
   end
 end

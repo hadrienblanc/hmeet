@@ -11,7 +11,8 @@ class RoomsController < ApplicationController
 
   def lobby
     if @room.ended?
-      redirect_to root_path, alert: "Cette reunion est terminee"
+      redirect_to root_path, alert: "Cette réunion est terminée"
+      return
     end
   end
 
@@ -48,7 +49,7 @@ class RoomsController < ApplicationController
 
     # Room ended - redirect to home
     if @room.ended?
-      redirect_to root_path, alert: "Cette reunion est terminee"
+      redirect_to root_path, alert: "Cette réunion est terminée"
       return
     end
 
@@ -73,7 +74,7 @@ class RoomsController < ApplicationController
   end
 
   def accept_participant
-    return unless @room.host?(current_user)
+    return head :forbidden unless @room.host?(current_user)
 
     participant = @room.participants.find(params[:participant_id])
     participant.accepted!
@@ -90,7 +91,7 @@ class RoomsController < ApplicationController
   end
 
   def reject_participant
-    return unless @room.host?(current_user)
+    return head :forbidden unless @room.host?(current_user)
 
     participant = @room.participants.find(params[:participant_id])
     participant.rejected!
