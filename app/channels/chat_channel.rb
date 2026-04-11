@@ -12,7 +12,7 @@ class ChatChannel < ApplicationCable::Channel
   def send_message(data)
     return unless @room
 
-    participant = @room.participants.find_by(id: data["participant_id"])
+    participant = find_authorized_participant(data["participant_id"])
     return unless participant
 
     message = @room.chat_messages.create!(
@@ -25,5 +25,15 @@ class ChatChannel < ApplicationCable::Channel
       content: message.content,
       timestamp: message.created_at.strftime("%H:%M")
     })
+  end
+
+  private
+
+  def find_authorized_participant(participant_id)
+    participant = @room.participants.find_by(id: participant_id)
+    return unless participant&.accepted?
+    return unless current_participant_ids.include?(participant.id)
+
+    participant
   end
 end

@@ -12,10 +12,9 @@ class TranscriptionChannel < ApplicationCable::Channel
   def send_segment(data)
     return unless @room
 
-    participant = @room.participants.find_by(id: data["participant_id"])
+    participant = find_authorized_participant(data["participant_id"])
     return unless participant
 
-    # Always broadcast for immediate caption display
     ActionCable.server.broadcast(
       "transcription_#{@room.code}",
       {
@@ -26,7 +25,6 @@ class TranscriptionChannel < ApplicationCable::Channel
       }
     )
 
-    # Only save to DB when result is final
     return unless data["is_final"]
 
     recording = @room.current_recording
@@ -38,5 +36,15 @@ class TranscriptionChannel < ApplicationCable::Channel
       started_at: data["started_at"],
       source: :live
     )
+  end
+
+  private
+
+  def find_authorized_participant(participant_id)
+    participant = @room.participants.find_by(id: participant_id)
+    return unless participant&.accepted?
+    return unless current_participant_ids.include?(participant.id)
+
+    participant
   end
 end
