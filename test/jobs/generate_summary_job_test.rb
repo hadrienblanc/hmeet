@@ -104,6 +104,26 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
     assert_nil recording.summary
   end
 
+  test "empty todos array stored as nil" do
+    recording = @room.recordings.create!(
+      status: :completed,
+      egress_id: "EG_empty_todos",
+      started_at: 1.minute.ago,
+      ended_at: Time.current,
+      transcript: "Short meeting"
+    )
+
+    SummaryService.define_singleton_method(:generate) do |_|
+      { summary: "Brief meeting", todos: [] }
+    end
+
+    GenerateSummaryJob.perform_now(recording.id)
+
+    recording.reload
+    assert_equal "Brief meeting", recording.summary
+    assert_nil recording.todos
+  end
+
   test "joins multiple todos with newlines" do
     recording = @room.recordings.create!(
       status: :completed,
