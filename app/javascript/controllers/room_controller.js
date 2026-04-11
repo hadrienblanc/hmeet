@@ -18,68 +18,91 @@ export default class extends Controller {
   static targets = ["grid", "micBtn", "cameraBtn", "screenBtn", "recordBtn", "recordingDoneBadge", "audioLevel", "sidebar", "participantList", "participantCount", "participantsBtn", "captions", "captionBox", "captionSpeaker", "captionText", "chatBtn", "chatPanel", "participantsPanel", "chatTab", "participantsTab", "chatMessages", "chatInput", "unreadBadge"]
 
   async connect() {
-    // Wait for LiveKit to be loaded
-    await this.waitForLiveKit()
+    try {
+      await this.waitForLiveKit()
 
-    const { Room, RoomEvent, VideoPresets } = window.LivekitClient
+      const { Room, RoomEvent, VideoPresets } = window.LivekitClient
 
-    this.room = new Room({
-      adaptiveStream: true,
-      dynacast: true,
-      videoCaptureDefaults: {
-        resolution: VideoPresets.h720.resolution
+      this.room = new Room({
+        adaptiveStream: true,
+        dynacast: true,
+        videoCaptureDefaults: {
+          resolution: VideoPresets.h720.resolution
+        }
+      })
+
+      this.participants = new Map()
+      this.screenShareActive = false
+
+      this.setupEventListeners()
+
+      await this.room.connect(this.urlValue, this.tokenValue)
+
+      try {
+        await this.room.localParticipant.enableCameraAndMicrophone()
+      } catch (mediaError) {
+        console.warn("Could not access camera/microphone:", mediaError)
       }
-    })
 
-    this.participants = new Map()
-    this.screenShareActive = false
+      this.addLocalParticipant()
+      this.updateGrid()
+      this.updateControlButtons()
+      this.startAudioLevelMonitoring()
 
-    this.setupEventListeners()
+      setTimeout(() => this.updateParticipantList(), 500)
 
-    await this.room.connect(this.urlValue, this.tokenValue)
-    await this.room.localParticipant.enableCameraAndMicrophone()
+      this.setupTranscriptionChannel()
+      this.setupSpeechRecognition()
 
-    this.addLocalParticipant()
-    this.updateGrid()
-    this.updateControlButtons()
-    this.startAudioLevelMonitoring()
+      this.setupChatChannel()
+      this.unreadCount = 0
+      this.chatPanelVisible = false
 
-    // Update participant list after connection is stable
-    setTimeout(() => this.updateParticipantList(), 500)
-
-    // Setup transcription
-    this.setupTranscriptionChannel()
-    this.setupSpeechRecognition()
-
-    // Setup chat
-    this.setupChatChannel()
-    this.unreadCount = 0
-    this.chatPanelVisible = false
-
-    // Stop recording on tab close/navigation
-    this.boundBeforeUnload = this.handleBeforeUnload.bind(this)
-    window.addEventListener("beforeunload", this.boundBeforeUnload)
-  }
-
-  handleBeforeUnload(event) {
-    if (this.isHostValue) {
-      // End room when host closes tab (also stops recording if active)
-      const url = this.endUrlValue
-      const csrfToken = document.querySelector('meta[name="csrf-token"]').content
-      navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
+      this.boundBeforeUnload = this.handleBeforeUnload.bind(this)
+      window.addEventListener("beforeunload", this.boundBeforeUnload)
+    } catch (error) {
+      console.error("Failed to connect to room:", error)
+      document.body.innerHTML = `
+        <div class="h-screen bg-gray-900 flex items-center justify-center">
+          <div class="text-center text-white">
+            <p class="text-xl mb-4">Impossible de rejoindre la salle</p>
+            <p class="text-gray-400 mb-6">${this.escapeHtml(error.message || "Erreur de connexion")}</p>
+            <a href="/" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded">Retour</a>
+          </div>
+        </div>
+      `
     }
   }
 
-  // Le script LiveKit CDN peut se charger après Stimulus.
-  // On attend l'événement 'livekit:loaded' déclenché par le onload du script.
+  sendEndRoomBeacon() {
+    if (!this.isHostValue || this.endRoomSent) return
+    this.endRoomSent = true
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    if (csrfToken) {
+      navigator.sendBeacon(this.endUrlValue, new URLSearchParams({ authenticity_token: csrfToken }))
+    }
+  }
+
+  handleBeforeUnload(event) {
+    this.sendEndRoomBeacon()
+  }
+
   waitForLiveKit() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       if (window.LivekitClient) {
         resolve()
         return
       }
 
-      window.addEventListener("livekit:loaded", () => resolve(), { once: true })
+      const timeout = setTimeout(() => {
+        reject(new Error("LiveKit n'a pas pu se charger"))
+      }, 15000)
+
+      window.addEventListener("livekit:loaded", () => {
+        clearTimeout(timeout)
+        resolve()
+      }, { once: true })
     })
   }
 
@@ -924,17 +947,9 @@ export default class extends Controller {
   }
 
   disconnect() {
-    // Remove beforeunload listener
     window.removeEventListener("beforeunload", this.boundBeforeUnload)
 
-    // End room if host (also stops recording)
-    if (this.isHostValue) {
-      const url = this.endUrlValue
-      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
-      if (csrfToken) {
-        navigator.sendBeacon(url, new URLSearchParams({ authenticity_token: csrfToken }))
-      }
-    }
+    this.sendEndRoomBeacon()
 
     this.stopAudioLevelMonitoring()
     this.stopSpeechRecognition()
