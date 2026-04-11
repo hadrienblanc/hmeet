@@ -114,4 +114,192 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not @room.reload.recording?
   end
+
+  test "stop_recording forbidden for non-host" do
+    other_user = users(:two)
+    @room.participants.create!(user: other_user, status: :accepted)
+    sign_in other_user
+
+    post stop_recording_room_path(@room)
+    assert_response :forbidden
+  end
+
+  test "stop_recording returns not_found without active recording" do
+    sign_in @user
+    post stop_recording_room_path(@room)
+    assert_response :not_found
+  end
+
+  test "start_recording returns conflict when already recording" do
+    sign_in @user
+    @room.recordings.create!(status: :recording, egress_id: "EG_existing", started_at: Time.current)
+
+    post start_recording_room_path(@room)
+    assert_response :conflict
+  end
+
+  test "start_recording returns service_unavailable on LiveKit error" do
+    sign_in @user
+
+    LivekitService.define_singleton_method(:start_recording) do |**_|
+      raise StandardError, "LiveKit down"
+    end
+
+    post start_recording_room_path(@room)
+    assert_response :service_unavailable
+  end
+
+  test "end_room as host ends the room" do
+    sign_in @user
+    @room.update!(started_at: Time.current)
+
+    post end_room_room_path(@room)
+    assert_response :success
+    assert @room.reload.ended?
+  end
+
+  test "end_room forbidden for non-host" do
+    other_user = users(:two)
+    @room.participants.create!(user: other_user, status: :accepted)
+    sign_in other_user
+
+    post end_room_room_path(@room)
+    assert_response :forbidden
+  end
+
+  test "end_room returns ok when already ended" do
+    sign_in @user
+    @room.update!(ended_at: Time.current)
+
+    post end_room_room_path(@room)
+    assert_response :success
+  end
+
+  test "end_room stops active recording" do
+    sign_in @user
+    @room.recordings.create!(status: :recording, egress_id: "EG_end", started_at: 1.minute.ago)
+
+    LivekitService.define_singleton_method(:stop_recording) do |**_|
+      OpenStruct.new(error: nil, data: OpenStruct.new(file_results: []))
+    end
+
+    post end_room_room_path(@room)
+    assert_response :success
+    assert @room.reload.ended?
+    assert_not @room.recording?
+  end
+
+  test "reject_participant as host rejects participant" do
+    sign_in @user
+    guest = @room.participants.create!(guest_name: "Guest", status: :pending)
+
+    post reject_participant_room_path(@room), params: { participant_id: guest.id }
+    assert_response :success
+
+    guest.reload
+    assert guest.rejected?
+  end
+
+  test "reject_participant forbidden for non-host" do
+    other_user = users(:two)
+    @room.participants.create!(user: other_user, status: :accepted)
+    sign_in other_user
+
+    guest = @room.participants.create!(guest_name: "Guest", status: :pending)
+
+    post reject_participant_room_path(@room), params: { participant_id: guest.id }
+    assert_response :forbidden
+    guest.reload
+    assert guest.pending?
+  end
+
+  test "lobby for ended room redirects" do
+    @room.update!(ended_at: Time.current)
+    get lobby_room_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "show for ended room redirects" do
+    sign_in @user
+    @room.update!(ended_at: Time.current)
+
+    get room_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "show sets started_at when host first joins" do
+    sign_in @user
+    assert_nil @room.started_at
+
+    get room_path(@room)
+    assert_response :success
+    assert_not_nil @room.reload.started_at
+  end
+
+  test "waiting with guest_name creates pending participant" do
+    assert_difference "Participant.count", 1 do
+      get waiting_room_path(@room), params: { guest_name: "Bob" }
+    end
+    assert_response :success
+  end
+
+  test "waiting without guest_name redirects to lobby" do
+    get waiting_room_path(@room), params: { guest_name: "" }
+    assert_redirected_to lobby_room_path(@room)
+  end
+
+  test "waiting for signed-in user creates participant" do
+    sign_in users(:two)
+
+    assert_difference "Participant.count", 1 do
+      get waiting_room_path(@room)
+    end
+  end
+
+  test "waiting redirects accepted participant to room" do
+    sign_in @user
+    # user one is already accepted host
+
+    get waiting_room_path(@room)
+    assert_redirected_to room_path(@room)
+  end
+
+  test "join is case insensitive" do
+    get join_room_path(code: @room.code.upcase)
+    assert_redirected_to lobby_room_path(@room)
+  end
+
+  test "stop_recording returns service_unavailable on error" do
+    sign_in @user
+    @room.recordings.create!(status: :recording, egress_id: "EG_err", started_at: 1.minute.ago)
+
+    LivekitService.define_singleton_method(:stop_recording) { |**_| raise StandardError, "fail" }
+
+    post stop_recording_room_path(@room)
+    assert_response :service_unavailable
+  end
+
+  test "end_room returns service_unavailable on recording stop error" do
+    sign_in @user
+    @room.recordings.create!(status: :recording, egress_id: "EG_end_err", started_at: 1.minute.ago)
+
+    LivekitService.define_singleton_method(:stop_recording) { |**_| raise StandardError, "fail" }
+
+    post end_room_room_path(@room)
+    assert_response :service_unavailable
+  end
+
+  test "show for guest with session participant" do
+    # Create an accepted guest participant
+    guest = @room.participants.create!(guest_name: "SessionGuest", status: :accepted)
+
+    # Simulate session by going through waiting first
+    get waiting_room_path(@room), params: { guest_name: "SessionGuest" }
+
+    # The session now has the participant id, show should work
+    get room_path(@room)
+    # Guest without accepted participant should redirect to waiting
+    # (session participant is a new pending one, not the accepted one)
+    assert_response :redirect
+  end
 end
