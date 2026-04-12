@@ -1,4 +1,6 @@
 <%= turbo_stream_from "room_#{@room.id}_pending" if @room.host?(current_user) %>
+<%# All participants subscribe to lifecycle events (e.g. room ended by host) %>
+<%= turbo_stream_from "room_#{@room.id}_lifecycle" %>
 
 <div class="h-screen bg-gray-900 flex flex-col relative"
      data-controller="room chat transcription"

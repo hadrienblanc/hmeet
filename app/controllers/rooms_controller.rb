@@ -169,6 +169,17 @@ class RoomsController < ApplicationController
 
       @room.update!(ended_at: Time.current)
     end
+
+    # Notify all connected participants so their page refreshes. Since the
+    # room is now ended, the show action will redirect them home. The
+    # broadcast is best-effort — a failure here must NOT flip the response
+    # to 503 because the room is already ended server-side.
+    begin
+      Turbo::StreamsChannel.broadcast_refresh_to("room_#{@room.id}_lifecycle")
+    rescue StandardError => broadcast_error
+      Rails.logger.error "Lifecycle broadcast failed: #{broadcast_error.message}"
+    end
+
     head :ok
   rescue StandardError => error
     Rails.logger.error "End room failed: #{error.message}"
