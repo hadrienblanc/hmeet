@@ -22,6 +22,7 @@ class Room < ApplicationRecord
   end
 
   def host?(user)
+    return false unless user
     participants.hosts.exists?(user: user)
   end
 
