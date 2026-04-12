@@ -150,30 +150,35 @@ class RoomsController < ApplicationController
   end
 
   def find_or_create_participant
-    if user_signed_in?
-      participant = @room.participants.find_or_create_by(user: current_user) do |new_participant|
-        new_participant.status = :pending
-      end
-      # Allow re-entry if previously rejected
-      participant.update!(status: :pending) if participant.rejected?
-      participant
-    else
-      # Guest participant - check session first
-      participant_id = session["participant_#{@room.id}"]
-      if participant_id
-        participant = @room.participants.find_by(id: participant_id)
-        return participant if participant
-      end
+    user_signed_in? ? find_or_create_user_participant : find_or_create_guest_participant
+  end
 
-      # Need guest_name to create new participant
-      if params[:guest_name].blank?
-        redirect_to lobby_room_path(@room), alert: "Veuillez entrer votre nom"
-        return nil
-      end
-
-      # Create new guest participant
-      @room.participants.create!(guest_name: params[:guest_name], status: :pending)
+  def find_or_create_user_participant
+    participant = @room.participants.find_or_create_by(user: current_user) do |new_participant|
+      new_participant.status = :pending
     end
+    # Allow re-entry if previously rejected
+    participant.update!(status: :pending) if participant.rejected?
+    participant
+  end
+
+  def find_or_create_guest_participant
+    existing = find_guest_participant_from_session
+    return existing if existing
+
+    if params[:guest_name].blank?
+      redirect_to lobby_room_path(@room), alert: "Veuillez entrer votre nom"
+      return nil
+    end
+
+    @room.participants.create!(guest_name: params[:guest_name], status: :pending)
+  end
+
+  def find_guest_participant_from_session
+    participant_id = session["participant_#{@room.id}"]
+    return nil unless participant_id
+
+    @room.participants.find_by(id: participant_id)
   end
 
   def find_current_participant
