@@ -1,8 +1,8 @@
 class LivekitService
   def self.create_token(room_name:, participant_name:, participant_identity:)
     token = LiveKit::AccessToken.new(
-      api_key: LIVEKIT_API_KEY,
-      api_secret: LIVEKIT_API_SECRET,
+      api_key: config.api_key,
+      api_secret: config.api_secret,
       ttl: 4 * 60 * 60 # 4 hours
     )
 
@@ -19,7 +19,7 @@ class LivekitService
   end
 
   def self.ws_url
-    LIVEKIT_URL
+    config.url
   end
 
   # Start recording audio for a room
@@ -43,9 +43,13 @@ class LivekitService
 
   def self.egress_client
     @egress_client ||= LiveKit::EgressServiceClient.new(
-      LIVEKIT_HOST,
-      api_key: LIVEKIT_API_KEY,
-      api_secret: LIVEKIT_API_SECRET
+      config.host,
+      api_key: config.api_key,
+      api_secret: config.api_secret
     )
+  end
+
+  def self.config
+    Rails.application.config.livekit
   end
 end

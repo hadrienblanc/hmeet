@@ -28,7 +28,7 @@ class LivekitServiceTest < ActiveSupport::TestCase
 
   test "ws_url returns configured URL" do
     url = LivekitService.ws_url
-    assert_equal LIVEKIT_URL, url
+    assert_equal Rails.application.config.livekit.url, url
   end
 
   test "start_recording calls egress service" do
