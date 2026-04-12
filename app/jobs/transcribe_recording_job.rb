@@ -15,12 +15,12 @@ class TranscribeRecordingJob < ApplicationJob
 
     broadcast_recording_update(recording)
     GenerateSummaryJob.perform_later(recording.id)
-  rescue TranscriptionService::TranscriptionError => e
-    Rails.logger.error("Transcription failed for recording #{recording_id}: #{e.message}")
+  rescue TranscriptionService::TranscriptionError => error
+    Rails.logger.error("Transcription failed for recording #{recording_id}: #{error.message}")
     recording.update!(status: :failed)
     broadcast_recording_update(recording)
-  rescue => e
-    Rails.logger.error("Unexpected error transcribing recording #{recording_id}: #{e.message}")
+  rescue => error
+    Rails.logger.error("Unexpected error transcribing recording #{recording_id}: #{error.message}")
     recording.update!(status: :failed)
     broadcast_recording_update(recording)
     raise

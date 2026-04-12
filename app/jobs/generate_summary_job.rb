@@ -17,8 +17,8 @@ class GenerateSummaryJob < ApplicationJob
     )
 
     broadcast_recording_update(recording)
-  rescue SummaryService::SummaryError => e
-    Rails.logger.error("Summary generation failed for recording #{recording_id}: #{e.message}")
+  rescue SummaryService::SummaryError => error
+    Rails.logger.error("Summary generation failed for recording #{recording_id}: #{error.message}")
   end
 
   private
@@ -29,7 +29,7 @@ class GenerateSummaryJob < ApplicationJob
     segments = recording.transcript_segments.live.chronological.includes(:participant)
     return nil if segments.empty?
 
-    segments.map { |s| "#{s.speaker_name}: #{s.text}" }.join("\n")
+    segments.map { |segment| "#{segment.speaker_name}: #{segment.text}" }.join("\n")
   end
 
   def broadcast_recording_update(recording)

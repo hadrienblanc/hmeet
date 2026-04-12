@@ -113,8 +113,8 @@ class RoomsController < ApplicationController
 
     @room.start_recording!
     head :ok
-  rescue StandardError => e
-    Rails.logger.error "Recording failed: #{e.message}"
+  rescue StandardError => error
+    Rails.logger.error "Recording failed: #{error.message}"
     head :service_unavailable
   end
 
@@ -124,8 +124,8 @@ class RoomsController < ApplicationController
 
     @room.stop_recording!
     head :ok
-  rescue StandardError => e
-    Rails.logger.error "Stop recording failed: #{e.message}"
+  rescue StandardError => error
+    Rails.logger.error "Stop recording failed: #{error.message}"
     head :service_unavailable
   end
 
@@ -138,8 +138,8 @@ class RoomsController < ApplicationController
 
     @room.update!(ended_at: Time.current)
     head :ok
-  rescue StandardError => e
-    Rails.logger.error "End room failed: #{e.message}"
+  rescue StandardError => error
+    Rails.logger.error "End room failed: #{error.message}"
     head :service_unavailable
   end
 
@@ -151,8 +151,8 @@ class RoomsController < ApplicationController
 
   def find_or_create_participant
     if user_signed_in?
-      participant = @room.participants.find_or_create_by(user: current_user) do |p|
-        p.status = :pending
+      participant = @room.participants.find_or_create_by(user: current_user) do |new_participant|
+        new_participant.status = :pending
       end
       # Allow re-entry if previously rejected
       participant.update!(status: :pending) if participant.rejected?
