@@ -1,6 +1,8 @@
-<% if room.pending_participants.any? %>
+<%# Accepts either `pending_participants` (preloaded array) or `room` (legacy) %>
+<% participants = local_assigns[:pending_participants] || room.pending_participants.includes(:user) %>
+<% if participants.any? %>
   <div class="space-y-2">
-    <% room.pending_participants.includes(:user).each do |participant| %>
+    <% participants.each do |participant| %>
       <div class="flex items-center justify-between p-2 bg-gray-700 rounded" data-participant-id="<%= participant.id %>">
         <div class="flex items-center space-x-2 truncate">
           <span class="text-white text-sm truncate"><%= participant.display_name %></span>
