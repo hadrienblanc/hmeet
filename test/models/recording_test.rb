@@ -71,6 +71,23 @@ class RecordingTest < ActiveSupport::TestCase
     assert recording.safe_filename?
   end
 
+  test "model validation rejects unsafe file_path on save" do
+    recording = @room.recordings.build(
+      status: :processing, egress_id: "EG_bad",
+      started_at: Time.current, file_path: "../../etc/passwd"
+    )
+    assert_not recording.valid?
+    assert_includes recording.errors[:file_path], "is invalid"
+  end
+
+  test "model validation allows nil file_path" do
+    recording = @room.recordings.build(
+      status: :recording, egress_id: "EG_new",
+      started_at: Time.current
+    )
+    assert recording.valid?
+  end
+
   test "failed status" do
     recording = Recording.new(room: @room, status: :failed, started_at: Time.current)
     assert recording.failed?

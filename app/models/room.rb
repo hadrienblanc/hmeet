@@ -74,7 +74,11 @@ class Room < ApplicationRecord
   private
 
   def finalize_recording(recording, egress_info)
-    file_path = egress_info.file_results&.first&.filename ||
+    # LiveKit returns a full path; we only keep the basename, and fall back
+    # to a deterministic filename if missing. The filename is validated
+    # downstream via Recording::SAFE_FILENAME_PATTERN.
+    raw_filename = egress_info.file_results&.first&.filename
+    file_path = File.basename(raw_filename.to_s).presence ||
                 "#{code}_#{recording.started_at.to_i}.ogg"
 
     recording.update!(

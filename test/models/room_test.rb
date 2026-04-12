@@ -146,6 +146,19 @@ class RoomTest < ActiveSupport::TestCase
     end
   end
 
+  test "stop_recording! strips path components from LiveKit filename" do
+    @room.recordings.create!(status: :recording, egress_id: "EG_path", started_at: 1.minute.ago)
+
+    # LiveKit returns a full path — must be reduced to basename to pass validation
+    mock_data = OpenStruct.new(file_results: [ OpenStruct.new(filename: "/recordings/subdir/foo.ogg") ])
+    mock_response = OpenStruct.new(error: nil, data: mock_data)
+
+    stub_class_method(LivekitService, :stop_recording, ->(**_) { mock_response }) do
+      result = @room.stop_recording!
+      assert_equal "foo.ogg", result.file_path
+    end
+  end
+
   test "stop_recording! enqueues TranscribeRecordingJob" do
     @room.recordings.create!(status: :recording, egress_id: "EG_job", started_at: 1.minute.ago)
 

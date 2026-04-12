@@ -11,6 +11,8 @@ class Recording < ApplicationRecord
   # is sourced from LiveKit egress output and must not be blindly trusted.
   SAFE_FILENAME_PATTERN = /\A[\w\-\.]+\.ogg\z/
 
+  validates :file_path, format: { with: SAFE_FILENAME_PATTERN }, allow_nil: true
+
   def file_exists?
     file_path.present? && safe_filename? && File.exist?(full_path)
   end
