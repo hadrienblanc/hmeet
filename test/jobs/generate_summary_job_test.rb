@@ -6,11 +6,6 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
   setup do
     @room = rooms(:one)
     @participant = participants(:host_one)
-    @original_generate = SummaryService.method(:generate)
-  end
-
-  teardown do
-    SummaryService.define_singleton_method(:generate, @original_generate)
   end
 
   test "generates summary from whisper transcript" do
@@ -22,11 +17,10 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
       transcript: "On a discuté du projet. Il faut finir la feature login."
     )
 
-    SummaryService.define_singleton_method(:generate) do |_|
-      { summary: "Discussion projet", todos: ["Finir login"] }
+    stub = ->(_) { { summary: "Discussion projet", todos: ["Finir login"] } }
+    stub_class_method(SummaryService, :generate, stub) do
+      GenerateSummaryJob.perform_now(recording.id)
     end
-
-    GenerateSummaryJob.perform_now(recording.id)
 
     recording.reload
     assert_equal "Discussion projet", recording.summary
@@ -50,12 +44,13 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
     )
 
     received_transcript = nil
-    SummaryService.define_singleton_method(:generate) do |transcript|
+    stub = ->(transcript) {
       received_transcript = transcript
       { summary: "Salutations", todos: [] }
+    }
+    stub_class_method(SummaryService, :generate, stub) do
+      GenerateSummaryJob.perform_now(recording.id)
     end
-
-    GenerateSummaryJob.perform_now(recording.id)
 
     assert_includes received_transcript, "Bonjour"
     recording.reload
@@ -72,11 +67,10 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
       transcript: nil
     )
 
-    SummaryService.define_singleton_method(:generate) do |_|
-      raise "Should not be called"
+    stub = ->(_) { raise "Should not be called" }
+    stub_class_method(SummaryService, :generate, stub) do
+      GenerateSummaryJob.perform_now(recording.id)
     end
-
-    GenerateSummaryJob.perform_now(recording.id)
 
     recording.reload
     assert_nil recording.summary
@@ -92,12 +86,11 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
       transcript: "Some content"
     )
 
-    SummaryService.define_singleton_method(:generate) do |_|
-      raise SummaryService::SummaryError, "API error"
-    end
-
-    assert_nothing_raised do
-      GenerateSummaryJob.perform_now(recording.id)
+    stub = ->(_) { raise SummaryService::SummaryError, "API error" }
+    stub_class_method(SummaryService, :generate, stub) do
+      assert_nothing_raised do
+        GenerateSummaryJob.perform_now(recording.id)
+      end
     end
 
     recording.reload
@@ -113,11 +106,10 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
       transcript: "Short meeting"
     )
 
-    SummaryService.define_singleton_method(:generate) do |_|
-      { summary: "Brief meeting", todos: [] }
+    stub = ->(_) { { summary: "Brief meeting", todos: [] } }
+    stub_class_method(SummaryService, :generate, stub) do
+      GenerateSummaryJob.perform_now(recording.id)
     end
-
-    GenerateSummaryJob.perform_now(recording.id)
 
     recording.reload
     assert_equal "Brief meeting", recording.summary
@@ -133,11 +125,10 @@ class GenerateSummaryJobTest < ActiveSupport::TestCase
       transcript: "Meeting content"
     )
 
-    SummaryService.define_singleton_method(:generate) do |_|
-      { summary: "Summary", todos: ["Task 1", "Task 2", "Task 3"] }
+    stub = ->(_) { { summary: "Summary", todos: ["Task 1", "Task 2", "Task 3"] } }
+    stub_class_method(SummaryService, :generate, stub) do
+      GenerateSummaryJob.perform_now(recording.id)
     end
-
-    GenerateSummaryJob.perform_now(recording.id)
 
     recording.reload
     assert_equal "Task 1\nTask 2\nTask 3", recording.todos

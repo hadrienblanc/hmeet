@@ -84,13 +84,12 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   test "start_recording requires host" do
     sign_in @user
 
-    LivekitService.define_singleton_method(:start_recording) do |**_|
-      OpenStruct.new(error: nil, data: OpenStruct.new(egress_id: "EG_test"))
+    stub = ->(**_) { OpenStruct.new(error: nil, data: OpenStruct.new(egress_id: "EG_test")) }
+    stub_class_method(LivekitService, :start_recording, stub) do
+      post start_recording_room_path(@room)
+      assert_response :success
+      assert @room.reload.recording?
     end
-
-    post start_recording_room_path(@room)
-    assert_response :success
-    assert @room.reload.recording?
   end
 
   test "start_recording forbidden for non-host" do
@@ -106,13 +105,12 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_test", started_at: 1.minute.ago)
 
-    LivekitService.define_singleton_method(:stop_recording) do |**_|
-      OpenStruct.new(error: nil, data: OpenStruct.new(file_results: []))
+    stub = ->(**_) { OpenStruct.new(error: nil, data: OpenStruct.new(file_results: [])) }
+    stub_class_method(LivekitService, :stop_recording, stub) do
+      post stop_recording_room_path(@room)
+      assert_response :success
+      assert_not @room.reload.recording?
     end
-
-    post stop_recording_room_path(@room)
-    assert_response :success
-    assert_not @room.reload.recording?
   end
 
   test "stop_recording forbidden for non-host" do
@@ -141,12 +139,11 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   test "start_recording returns service_unavailable on LiveKit error" do
     sign_in @user
 
-    LivekitService.define_singleton_method(:start_recording) do |**_|
-      raise StandardError, "LiveKit down"
+    stub = ->(**_) { raise StandardError, "LiveKit down" }
+    stub_class_method(LivekitService, :start_recording, stub) do
+      post start_recording_room_path(@room)
+      assert_response :service_unavailable
     end
-
-    post start_recording_room_path(@room)
-    assert_response :service_unavailable
   end
 
   test "end_room as host ends the room" do
@@ -179,14 +176,13 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_end", started_at: 1.minute.ago)
 
-    LivekitService.define_singleton_method(:stop_recording) do |**_|
-      OpenStruct.new(error: nil, data: OpenStruct.new(file_results: []))
+    stub = ->(**_) { OpenStruct.new(error: nil, data: OpenStruct.new(file_results: [])) }
+    stub_class_method(LivekitService, :stop_recording, stub) do
+      post end_room_room_path(@room)
+      assert_response :success
+      assert @room.reload.ended?
+      assert_not @room.recording?
     end
-
-    post end_room_room_path(@room)
-    assert_response :success
-    assert @room.reload.ended?
-    assert_not @room.recording?
   end
 
   test "reject_participant as host rejects participant" do
@@ -273,20 +269,22 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_err", started_at: 1.minute.ago)
 
-    LivekitService.define_singleton_method(:stop_recording) { |**_| raise StandardError, "fail" }
-
-    post stop_recording_room_path(@room)
-    assert_response :service_unavailable
+    stub = ->(**_) { raise StandardError, "fail" }
+    stub_class_method(LivekitService, :stop_recording, stub) do
+      post stop_recording_room_path(@room)
+      assert_response :service_unavailable
+    end
   end
 
   test "end_room returns service_unavailable on recording stop error" do
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_end_err", started_at: 1.minute.ago)
 
-    LivekitService.define_singleton_method(:stop_recording) { |**_| raise StandardError, "fail" }
-
-    post end_room_room_path(@room)
-    assert_response :service_unavailable
+    stub = ->(**_) { raise StandardError, "fail" }
+    stub_class_method(LivekitService, :stop_recording, stub) do
+      post end_room_room_path(@room)
+      assert_response :service_unavailable
+    end
   end
 
   test "show for guest with session participant" do

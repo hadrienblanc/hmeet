@@ -32,27 +32,19 @@ class LivekitServiceTest < ActiveSupport::TestCase
   end
 
   test "start_recording calls egress service" do
-    original = LivekitService.method(:start_recording)
-
     mock_response = OpenStruct.new(error: nil, data: OpenStruct.new(egress_id: "EG_mock"))
-    LivekitService.define_singleton_method(:start_recording) { |**_| mock_response }
-
-    result = LivekitService.start_recording(room_name: "testroom")
-    assert_equal "EG_mock", result.data.egress_id
-  ensure
-    LivekitService.define_singleton_method(:start_recording, original)
+    stub_class_method(LivekitService, :start_recording, ->(**_) { mock_response }) do
+      result = LivekitService.start_recording(room_name: "testroom")
+      assert_equal "EG_mock", result.data.egress_id
+    end
   end
 
   test "stop_recording calls egress service with egress_id" do
-    original = LivekitService.method(:stop_recording)
-
     mock_response = OpenStruct.new(error: nil, data: OpenStruct.new(file_results: []))
-    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
-
-    result = LivekitService.stop_recording(egress_id: "EG_stop123")
-    assert_nil result.error
-  ensure
-    LivekitService.define_singleton_method(:stop_recording, original)
+    stub_class_method(LivekitService, :stop_recording, ->(**_) { mock_response }) do
+      result = LivekitService.stop_recording(egress_id: "EG_stop123")
+      assert_nil result.error
+    end
   end
 
   test "egress_client is memoized" do

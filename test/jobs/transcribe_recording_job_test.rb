@@ -6,11 +6,6 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
 
   setup do
     @room = rooms(:one)
-    @original_transcribe = TranscriptionService.method(:transcribe)
-  end
-
-  teardown do
-    TranscriptionService.define_singleton_method(:transcribe, @original_transcribe)
   end
 
   test "transcribes recording and updates status" do
@@ -22,14 +17,13 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
       file_path: "test.ogg"
     )
 
-    # Create a temp file
     temp_file = Rails.root.join("storage/recordings/test.ogg")
     FileUtils.mkdir_p(temp_file.dirname)
     File.write(temp_file, "fake audio content")
 
-    TranscriptionService.define_singleton_method(:transcribe) { |_| "Hello world transcription" }
-
-    TranscribeRecordingJob.perform_now(recording.id)
+    stub_class_method(TranscriptionService, :transcribe, ->(_) { "Hello world transcription" }) do
+      TranscribeRecordingJob.perform_now(recording.id)
+    end
 
     recording.reload
     assert recording.completed?
@@ -51,11 +45,10 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
     FileUtils.mkdir_p(temp_file.dirname)
     File.write(temp_file, "fake audio content")
 
-    TranscriptionService.define_singleton_method(:transcribe) do |_|
-      raise TranscriptionService::TranscriptionError, "API error"
+    stub = ->(_) { raise TranscriptionService::TranscriptionError, "API error" }
+    stub_class_method(TranscriptionService, :transcribe, stub) do
+      TranscribeRecordingJob.perform_now(recording.id)
     end
-
-    TranscribeRecordingJob.perform_now(recording.id)
 
     recording.reload
     assert recording.failed?
@@ -106,10 +99,10 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
     FileUtils.mkdir_p(temp_file.dirname)
     File.write(temp_file, "fake audio")
 
-    TranscriptionService.define_singleton_method(:transcribe) { |_| "Transcribed" }
-
-    assert_enqueued_with(job: GenerateSummaryJob) do
-      TranscribeRecordingJob.perform_now(recording.id)
+    stub_class_method(TranscriptionService, :transcribe, ->(_) { "Transcribed" }) do
+      assert_enqueued_with(job: GenerateSummaryJob) do
+        TranscribeRecordingJob.perform_now(recording.id)
+      end
     end
   ensure
     File.delete(temp_file) if temp_file && File.exist?(temp_file)
@@ -128,10 +121,11 @@ class TranscribeRecordingJobTest < ActiveSupport::TestCase
     FileUtils.mkdir_p(temp_file.dirname)
     File.write(temp_file, "fake audio")
 
-    TranscriptionService.define_singleton_method(:transcribe) { |_| raise RuntimeError, "Unexpected" }
-
-    assert_raises(RuntimeError) do
-      TranscribeRecordingJob.perform_now(recording.id)
+    stub = ->(_) { raise RuntimeError, "Unexpected" }
+    stub_class_method(TranscriptionService, :transcribe, stub) do
+      assert_raises(RuntimeError) do
+        TranscribeRecordingJob.perform_now(recording.id)
+      end
     end
 
     recording.reload

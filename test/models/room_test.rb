@@ -32,11 +32,12 @@ class RoomTest < ActiveSupport::TestCase
     mock_data = OpenStruct.new(egress_id: "EG_new123")
     mock_response = OpenStruct.new(error: nil, data: mock_data)
 
-    LivekitService.define_singleton_method(:start_recording) { |**_| mock_response }
-    recording = @room.start_recording!
-    assert recording.persisted?
-    assert_equal "EG_new123", recording.egress_id
-    assert recording.recording?
+    stub_class_method(LivekitService, :start_recording, ->(**_) { mock_response }) do
+      recording = @room.start_recording!
+      assert recording.persisted?
+      assert_equal "EG_new123", recording.egress_id
+      assert recording.recording?
+    end
   end
 
   test "start_recording! returns existing if already recording" do
@@ -52,11 +53,12 @@ class RoomTest < ActiveSupport::TestCase
     mock_data = OpenStruct.new(file_results: [])
     mock_response = OpenStruct.new(error: nil, data: mock_data)
 
-    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
-    result = @room.stop_recording!
-    assert result.processing?
-    assert_not_nil result.ended_at
-    assert_not_nil result.duration
+    stub_class_method(LivekitService, :stop_recording, ->(**_) { mock_response }) do
+      result = @room.stop_recording!
+      assert result.processing?
+      assert_not_nil result.ended_at
+      assert_not_nil result.duration
+    end
   end
 
   test "host? returns true for host participant" do
@@ -124,18 +126,18 @@ class RoomTest < ActiveSupport::TestCase
 
   test "start_recording! raises on LiveKit error" do
     mock_response = OpenStruct.new(error: "LiveKit down", data: nil)
-    LivekitService.define_singleton_method(:start_recording) { |**_| mock_response }
-
-    assert_raises(RuntimeError) { @room.start_recording! }
+    stub_class_method(LivekitService, :start_recording, ->(**_) { mock_response }) do
+      assert_raises(RuntimeError) { @room.start_recording! }
+    end
   end
 
   test "stop_recording! raises on LiveKit error" do
     @room.recordings.create!(status: :recording, egress_id: "EG_err", started_at: 1.minute.ago)
 
     mock_response = OpenStruct.new(error: "Stop failed", data: nil)
-    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
-
-    assert_raises(RuntimeError) { @room.stop_recording! }
+    stub_class_method(LivekitService, :stop_recording, ->(**_) { mock_response }) do
+      assert_raises(RuntimeError) { @room.stop_recording! }
+    end
   end
 
   test "stop_recording! enqueues TranscribeRecordingJob" do
@@ -143,10 +145,10 @@ class RoomTest < ActiveSupport::TestCase
 
     mock_data = OpenStruct.new(file_results: [])
     mock_response = OpenStruct.new(error: nil, data: mock_data)
-    LivekitService.define_singleton_method(:stop_recording) { |**_| mock_response }
-
-    assert_enqueued_with(job: TranscribeRecordingJob) do
-      @room.stop_recording!
+    stub_class_method(LivekitService, :stop_recording, ->(**_) { mock_response }) do
+      assert_enqueued_with(job: TranscribeRecordingJob) do
+        @room.stop_recording!
+      end
     end
   end
 
