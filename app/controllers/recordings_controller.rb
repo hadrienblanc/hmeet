@@ -2,7 +2,7 @@ class RecordingsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_room
   before_action :authorize_access!
-  before_action :set_recording, only: [:show, :download, :stream, :retry_transcription]
+  before_action :set_recording, only: [ :show, :download, :stream, :retry_transcription ]
 
   def index
     @recordings = @room.recordings.recent
@@ -34,10 +34,10 @@ class RecordingsController < ApplicationController
 
     if request.headers["Range"]
       range = request.headers["Range"].gsub("bytes=", "").split("-")
-      start_byte = [range[0].to_i, 0].max
+      start_byte = [ range[0].to_i, 0 ].max
       end_byte = range[1].present? ? range[1].to_i : file_size - 1
-      end_byte = [end_byte, file_size - 1].min
-      start_byte = [start_byte, file_size - 1].min
+      end_byte = [ end_byte, file_size - 1 ].min
+      start_byte = [ start_byte, file_size - 1 ].min
 
       return head :range_not_satisfiable if start_byte > end_byte
 

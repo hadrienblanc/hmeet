@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   devise_for :users
 
-  resources :rooms, only: [:create, :show] do
+  resources :rooms, only: [ :create, :show ] do
     member do
       get :lobby
       get :waiting
@@ -11,7 +11,7 @@ Rails.application.routes.draw do
       post :stop_recording
       post :end_room
     end
-    resources :recordings, only: [:index, :show] do
+    resources :recordings, only: [ :index, :show ] do
       collection do
         get :all
       end
@@ -35,7 +35,7 @@ Rails.application.routes.draw do
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   namespace :admin do
-    resources :rooms, only: [:index]
+    resources :rooms, only: [ :index ]
   end
 
   get "my-rooms", to: "home#my_rooms", as: :my_rooms

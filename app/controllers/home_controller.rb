@@ -1,5 +1,5 @@
 class HomeController < ApplicationController
-  before_action :authenticate_user!, only: [:my_rooms]
+  before_action :authenticate_user!, only: [ :my_rooms ]
 
   def index
   end

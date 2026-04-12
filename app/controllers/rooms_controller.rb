@@ -1,6 +1,6 @@
 class RoomsController < ApplicationController
-  before_action :authenticate_user!, only: [:create, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room]
-  before_action :set_room, only: [:show, :lobby, :waiting, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room]
+  before_action :authenticate_user!, only: [ :create, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room ]
+  before_action :set_room, only: [ :show, :lobby, :waiting, :accept_participant, :reject_participant, :start_recording, :stop_recording, :end_room ]
 
   def create
     @room = current_user.rooms.create!
@@ -12,7 +12,7 @@ class RoomsController < ApplicationController
   def lobby
     if @room.ended?
       redirect_to root_path, alert: "Cette réunion est terminée"
-      return
+      nil
     end
   end
 
