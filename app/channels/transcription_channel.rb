@@ -1,4 +1,6 @@
 class TranscriptionChannel < ApplicationCable::Channel
+  include ParticipantAuthorization
+
   def subscribed
     @room = Room.find_by(code: params[:room_code])
     return reject unless @room
@@ -36,15 +38,5 @@ class TranscriptionChannel < ApplicationCable::Channel
       started_at: data["started_at"],
       source: :live
     )
-  end
-
-  private
-
-  def find_authorized_participant(participant_id)
-    participant = @room.participants.find_by(id: participant_id)
-    return unless participant&.accepted?
-    return unless current_participant_ids.include?(participant.id)
-
-    participant
   end
 end
