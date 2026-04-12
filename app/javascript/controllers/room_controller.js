@@ -27,7 +27,9 @@ export default class extends Controller {
         adaptiveStream: true,
         dynacast: true,
         videoCaptureDefaults: {
-          resolution: VideoPresets.h720.resolution
+          // 360p default — cuts per-stream bandwidth ~60% vs 720p, which
+          // matters on larger rooms (N² streams on the SFU).
+          resolution: VideoPresets.h360.resolution
         }
       })
 
