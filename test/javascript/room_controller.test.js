@@ -178,6 +178,41 @@ describe("RoomController", () => {
     })
   })
 
+  describe("toggleRecording debounce", () => {
+    function getController() {
+      const element = document.querySelector("[data-controller='room']")
+      return application.getControllerForElementAndIdentifier(element, "room")
+    }
+
+    it("ignores concurrent calls while a request is in flight", async () => {
+      await vi.waitFor(() => getController())
+      const ctrl = getController()
+
+      // Make the recording button target exist
+      const btn = document.createElement("button")
+      btn.setAttribute("data-room-target", "recordBtn")
+      btn.innerHTML = '<svg class="record-icon"></svg><svg class="record-spinner hidden"></svg>'
+      document.querySelector("[data-controller='room']").appendChild(btn)
+      document.head.innerHTML = '<meta name="csrf-token" content="tkn">'
+
+      // Simulate slow network: never-resolving fetch
+      let resolveFetch
+      globalThis.fetch = vi.fn(() => new Promise((resolve) => { resolveFetch = resolve }))
+
+      // Fire two calls rapidly
+      const p1 = ctrl.toggleRecording()
+      const p2 = ctrl.toggleRecording()
+
+      // Only one fetch should be in flight
+      expect(fetch).toHaveBeenCalledTimes(1)
+
+      // Resolve to let p1 finish
+      resolveFetch({ ok: true })
+      await p1
+      await p2
+    })
+  })
+
   describe("handleBeforeUnload", () => {
     function getController() {
       const element = document.querySelector("[data-controller='room']")
