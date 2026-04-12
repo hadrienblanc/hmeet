@@ -1,5 +1,4 @@
 class RecordingsController < ApplicationController
-  before_action :authenticate_user!
   before_action :set_room
   before_action :authorize_access!
   before_action :set_recording, only: [ :show, :download, :stream, :retry_transcription ]
@@ -82,9 +81,23 @@ class RecordingsController < ApplicationController
   end
 
   def authorize_access!
-    # Only room participants can view recordings
-    unless @room.participants.accepted.exists?(user: current_user)
-      redirect_to root_path, alert: "Accès non autorisé"
-    end
+    # Only accepted participants can view recordings — either signed-in
+    # users matched by user_id, or guests matched by their session token.
+    return if signed_in_participant? || guest_participant?
+
+    redirect_to root_path, alert: "Accès non autorisé"
+  end
+
+  def signed_in_participant?
+    return false unless user_signed_in?
+    @room.participants.accepted.exists?(user: current_user)
+  end
+
+  def guest_participant?
+    participant_id = session["participant_#{@room.id}"]
+    token = session["participant_token_#{@room.id}"]
+    return false unless participant_id && token
+
+    @room.participants.accepted.exists?(id: participant_id, session_token: token)
   end
 end
