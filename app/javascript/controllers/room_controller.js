@@ -185,7 +185,8 @@ export default class extends Controller {
 
   startAudioLevelMonitoring() {
     const updateAudioLevel = () => {
-      if (!this.hasAudioLevelTarget) {
+      // Pause when tab is hidden or target missing
+      if (document.hidden || !this.hasAudioLevelTarget) {
         this.audioLevelAnimationId = requestAnimationFrame(updateAudioLevel)
         return
       }
@@ -489,6 +490,12 @@ export default class extends Controller {
   }
 
   updateParticipantList() {
+    // Debounce rapid successive calls (e.g. burst of join/leave events)
+    clearTimeout(this.participantListDebounce)
+    this.participantListDebounce = setTimeout(() => this._updateParticipantListNow(), 50)
+  }
+
+  _updateParticipantListNow() {
     if (this.hasParticipantCountTarget) {
       this.participantCountTarget.textContent = this.participants.size
     }
@@ -699,6 +706,7 @@ export default class extends Controller {
     this.intentionalDisconnect = true
     this.sendEndRoomBeacon()
     clearTimeout(this.participantListTimeout)
+    clearTimeout(this.participantListDebounce)
     this.stopAudioLevelMonitoring()
     this.room?.disconnect()
   }
