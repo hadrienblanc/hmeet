@@ -50,6 +50,27 @@ class RecordingTest < ActiveSupport::TestCase
     assert_not recording.file_exists?
   end
 
+  test "file_exists? rejects path traversal attempt" do
+    recording = Recording.new(room: @room, file_path: "../../etc/passwd")
+    assert_not recording.file_exists?
+    assert_nil recording.full_path
+  end
+
+  test "full_path rejects non-ogg extension" do
+    recording = Recording.new(room: @room, file_path: "evil.sh")
+    assert_nil recording.full_path
+  end
+
+  test "full_path rejects unsafe characters" do
+    recording = Recording.new(room: @room, file_path: "foo;bar.ogg")
+    assert_nil recording.full_path
+  end
+
+  test "safe_filename? accepts valid LiveKit-style filename" do
+    recording = Recording.new(room: @room, file_path: "testroom_1234567890.ogg")
+    assert recording.safe_filename?
+  end
+
   test "failed status" do
     recording = Recording.new(room: @room, status: :failed, started_at: Time.current)
     assert recording.failed?
