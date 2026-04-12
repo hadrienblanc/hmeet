@@ -18,15 +18,45 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     )
   end
 
-  test "index requires authentication" do
+  test "index rejects unauthenticated non-participant" do
     get room_recordings_path(@room)
-    assert_redirected_to new_user_session_path
+    assert_redirected_to root_path
   end
 
   test "index requires participant access" do
     other_user = users(:two)
     sign_in other_user
 
+    get room_recordings_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "guest participant can access recordings via session token" do
+    # Full flow: guest joins, host accepts, then guest accesses recordings
+    get join_room_path(code: @room.code)
+    get waiting_room_path(@room), params: { guest_name: "Alice" }
+
+    # Promote the guest in-place so the session-stored token still matches.
+    guest = Participant.last
+    guest.update!(status: :accepted)
+
+    get room_recordings_path(@room)
+    assert_response :success
+  end
+
+  test "guest in pending state cannot access recordings" do
+    get join_room_path(code: @room.code)
+    get waiting_room_path(@room), params: { guest_name: "Alice" }
+    # Status stays pending — host hasn't accepted yet
+
+    get room_recordings_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "guest without valid session cannot access recordings" do
+    @room.participants.create!(guest_name: "Alice", status: :accepted)
+
+    # No session setup — direct access
     get room_recordings_path(@room)
     assert_redirected_to root_path
   end
@@ -70,9 +100,9 @@ class RecordingsControllerTest < ActionDispatch::IntegrationTest
     assert_match "Hello from live", response.body
   end
 
-  test "download requires authentication" do
+  test "download rejects unauthenticated non-participant" do
     get download_room_recording_path(@room, @recording)
-    assert_redirected_to new_user_session_path
+    assert_redirected_to root_path
   end
 
   test "download requires participant access" do
