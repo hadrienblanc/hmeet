@@ -69,6 +69,12 @@ class RoomTest < ActiveSupport::TestCase
     assert_not @room.host?(users(:two))
   end
 
+  test "host? returns false for nil user without querying DB" do
+    assert_no_queries do
+      assert_not @room.host?(nil)
+    end
+  end
+
   test "active? is true when started and not ended" do
     @room.update!(started_at: Time.current, ended_at: nil)
     assert @room.active?
