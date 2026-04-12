@@ -29,8 +29,10 @@ class RoomsController < ApplicationController
     @participant = find_or_create_participant
     return if @participant.nil? # Already redirected
 
-    # Store participant id in session for guests
+    # Store participant id + token in session. For guests, the token prevents
+    # session forgery (knowing only the sequential participant_id is not enough).
     session["participant_#{@room.id}"] = @participant.id
+    session["participant_token_#{@room.id}"] = @participant.session_token if @participant.guest?
 
     # If already accepted, redirect to room
     if @participant.accepted?
@@ -94,7 +96,9 @@ class RoomsController < ApplicationController
     return head :forbidden unless @room.host?(current_user)
 
     participant = @room.participants.find(params[:participant_id])
-    participant.rejected!
+    # Invalidate the session token so the rejected guest cannot silently
+    # keep an active session and reuse it.
+    participant.update!(status: :rejected, session_token: nil)
 
     # Notify the waiting participant
     Turbo::StreamsChannel.broadcast_replace_to(
@@ -186,19 +190,25 @@ class RoomsController < ApplicationController
   end
 
   def find_guest_participant_from_session
-    participant_id = session["participant_#{@room.id}"]
-    return nil unless participant_id
-
-    @room.participants.find_by(id: participant_id)
+    lookup_guest_participant_by_session
   end
 
   def find_current_participant
     if user_signed_in?
       @room.participants.find_by(user: current_user)
     else
-      participant_id = session["participant_#{@room.id}"]
-      @room.participants.find_by(id: participant_id) if participant_id
+      lookup_guest_participant_by_session
     end
+  end
+
+  # Look up the guest participant from the session, verifying the token
+  # to prevent session forgery via participant_id enumeration.
+  def lookup_guest_participant_by_session
+    participant_id = session["participant_#{@room.id}"]
+    token = session["participant_token_#{@room.id}"]
+    return nil unless participant_id && token
+
+    @room.participants.find_by(id: participant_id, session_token: token)
   end
 
   def broadcast_pending_update

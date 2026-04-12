@@ -10,11 +10,19 @@ class Participant < ApplicationRecord
 
   validates :guest_name, presence: true, unless: :user_id?
 
+  before_create :generate_session_token, if: :guest?
+
   def display_name
     user&.email || guest_name
   end
 
   def guest?
     user_id.nil?
+  end
+
+  private
+
+  def generate_session_token
+    self.session_token = SecureRandom.urlsafe_base64(32)
   end
 end

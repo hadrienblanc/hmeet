@@ -55,4 +55,21 @@ class ParticipantTest < ActiveSupport::TestCase
     assert_equal 1, hosts.count
     assert hosts.first.host?
   end
+
+  test "guest gets a session_token on create" do
+    guest = @room.participants.create!(guest_name: "Alice", status: :pending)
+    assert_not_nil guest.session_token
+    assert guest.session_token.length >= 32
+  end
+
+  test "user participant does not get a session_token" do
+    participant = @room.participants.create!(user: users(:two), status: :pending)
+    assert_nil participant.session_token
+  end
+
+  test "session_token is unique" do
+    guest1 = @room.participants.create!(guest_name: "Alice", status: :pending)
+    guest2 = @room.participants.create!(guest_name: "Bob", status: :pending)
+    assert_not_equal guest1.session_token, guest2.session_token
+  end
 end

@@ -239,6 +239,16 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "waiting stores session_token for guest" do
+    get waiting_room_path(@room), params: { guest_name: "Alice" }
+    participant = Participant.last
+
+    # Both participant_id AND session_token should be in session
+    assert_equal participant.id, session["participant_#{@room.id}"]
+    assert_equal participant.session_token, session["participant_token_#{@room.id}"]
+    assert_not_nil participant.session_token
+  end
+
   test "waiting without guest_name redirects to lobby" do
     get waiting_room_path(@room), params: { guest_name: "" }
     assert_redirected_to lobby_room_path(@room)

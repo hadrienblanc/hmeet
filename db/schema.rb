@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_04_12_100000) do
+ActiveRecord::Schema[8.0].define(version: 2026_04_12_140000) do
   create_table "chat_messages", force: :cascade do |t|
     t.integer "room_id", null: false
     t.integer "participant_id", null: false
@@ -31,9 +31,11 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_12_100000) do
     t.integer "status", default: 0, null: false
     t.boolean "host", default: false, null: false
     t.string "guest_name"
+    t.string "session_token"
     t.index ["room_id", "status"], name: "index_participants_on_room_id_and_status"
     t.index ["room_id", "user_id"], name: "index_participants_on_room_id_and_user_id_unique", unique: true, where: "user_id IS NOT NULL"
     t.index ["room_id"], name: "index_participants_on_room_id"
+    t.index ["session_token"], name: "index_participants_on_session_token", unique: true, where: "session_token IS NOT NULL"
     t.index ["user_id"], name: "index_participants_on_user_id"
   end
 
