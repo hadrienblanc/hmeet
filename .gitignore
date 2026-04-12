@@ -44,7 +44,6 @@
 /config/credentials.yml.enc
 
 # Local config
-/livekit.yaml
 /egress.yaml
 /scripts/
 

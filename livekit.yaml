@@ -1,0 +1,16 @@
+# LiveKit SFU configuration.
+# Secrets (api_key / api_secret) are injected via the LIVEKIT_KEYS env var
+# — see docker-compose.yml.
+port: 7880
+
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+
+redis:
+  address: redis:6379
+
+logging:
+  level: info
+  json: false
