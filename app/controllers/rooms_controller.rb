@@ -36,6 +36,13 @@ class RoomsController < ApplicationController
   end
 
   def waiting
+    # Same access policy as lobby — prevent room-ID enumeration leading to
+    # spam-creation of pending participants.
+    unless lobby_access_allowed?
+      redirect_to root_path, alert: "Accès non autorisé"
+      return
+    end
+
     @participant = find_or_create_participant
     return if @participant.nil? # Already redirected
 

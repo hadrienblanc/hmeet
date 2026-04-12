@@ -246,6 +246,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "waiting with guest_name creates pending participant" do
+    get join_room_path(code: @room.code) # Set session code flag
     assert_difference "Participant.count", 1 do
       get waiting_room_path(@room), params: { guest_name: "Bob" }
     end
@@ -253,6 +254,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "waiting stores session_token for guest" do
+    get join_room_path(code: @room.code)
     get waiting_room_path(@room), params: { guest_name: "Alice" }
     participant = Participant.last
 
@@ -262,7 +264,15 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil participant.session_token
   end
 
+  test "waiting rejects direct access without going through /join" do
+    assert_no_difference "Participant.count" do
+      get waiting_room_path(@room), params: { guest_name: "Attacker" }
+    end
+    assert_redirected_to root_path
+  end
+
   test "waiting rejects guest_name over 50 chars" do
+    get join_room_path(code: @room.code)
     assert_no_difference "Participant.count" do
       get waiting_room_path(@room), params: { guest_name: "a" * 51 }
     end
@@ -270,6 +280,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "waiting rejects when pending limit reached" do
+    get join_room_path(code: @room.code)
     # Fill up to limit
     50.times { |i| @room.participants.create!(guest_name: "Guest#{i}", status: :pending) }
 
@@ -280,12 +291,14 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "waiting without guest_name redirects to lobby" do
+    get join_room_path(code: @room.code)
     get waiting_room_path(@room), params: { guest_name: "" }
     assert_redirected_to lobby_room_path(@room)
   end
 
   test "waiting for signed-in user creates participant" do
     sign_in users(:two)
+    get join_room_path(code: @room.code)
 
     assert_difference "Participant.count", 1 do
       get waiting_room_path(@room)
