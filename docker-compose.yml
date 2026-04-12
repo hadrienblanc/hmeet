@@ -1,33 +1,94 @@
+# Local/prod orchestration for the LiveKit stack used by HMeet.
+# The Rails app runs on the host (dev) or in its own container (prod, via
+# Dockerfile) and connects to this stack via the exposed LiveKit ports.
+#
+# Requires LIVEKIT_API_KEY and LIVEKIT_API_SECRET in the environment
+# (see .env.example).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   livekit:
-    image: livekit/livekit-server:latest
+    image: livekit/livekit-server:v1.8.4
+    restart: unless-stopped
     command: --config /etc/livekit.yaml
+    environment:
+      # LiveKit reads the keys from this env var (format: "api_key: secret").
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
     ports:
-      - "7880:7880"   # HTTP/WebSocket
-      - "7881:7881"   # RTC (TCP)
-      - "7882:7882/udp" # RTC (UDP)
+      - "7880:7880"     # HTTP/WebSocket — put behind a reverse proxy in prod
+      - "7881:7881"     # RTC over TCP
+      - "7882:7882/udp" # RTC over UDP
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://localhost:7880" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+    logging: *default-logging
     networks:
       - livekit-net
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    command: [ "redis-server", "--save", "", "--appendonly", "no" ]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+    logging: *default-logging
     networks:
       - livekit-net
 
   egress:
-    image: livekit/egress:latest
+    image: livekit/egress:v1.9.2
+    restart: unless-stopped
+    # Run as host uid/gid so recordings written to the bind mount are owned
+    # by the developer user, not root.
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
-      EGRESS_CONFIG_FILE: /etc/egress.yaml
+      # Inline config — env vars are expanded by docker-compose at runtime
+      # so no secrets land in committed files.
+      EGRESS_CONFIG_BODY: |
+        api_key: ${LIVEKIT_API_KEY}
+        api_secret: ${LIVEKIT_API_SECRET}
+        ws_url: ws://livekit:7880
+        redis:
+          address: redis:6379
+        log_level: info
+        insecure: true
     volumes:
-      - ./egress.yaml:/etc/egress.yaml:ro
       - ./storage/recordings:/recordings
     depends_on:
-      - livekit
-      - redis
+      livekit:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+    logging: *default-logging
     networks:
       - livekit-net
 
