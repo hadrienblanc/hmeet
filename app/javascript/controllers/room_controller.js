@@ -67,18 +67,12 @@ export default class extends Controller {
     }
   }
 
-  sendEndRoomBeacon() {
-    if (!this.isHostValue || this.endRoomSent) return
-    this.endRoomSent = true
-
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
-    if (csrfToken) {
-      navigator.sendBeacon(this.endUrlValue, new URLSearchParams({ authenticity_token: csrfToken }))
-    }
-  }
-
+  // Tab close / refresh / in-app navigation used to end the room via a
+  // beacon. This killed the meeting for every participant when the host
+  // accidentally refreshed the page. The room now only ends via the
+  // explicit Leave button, which makes a fetch to end_url in leave().
   handleBeforeUnload(event) {
-    this.sendEndRoomBeacon()
+    // intentionally no-op; kept so the listener can still be added/removed
   }
 
   waitForLiveKit() {
@@ -704,7 +698,9 @@ export default class extends Controller {
   disconnect() {
     window.removeEventListener("beforeunload", this.boundBeforeUnload)
     this.intentionalDisconnect = true
-    this.sendEndRoomBeacon()
+    // Do NOT end the room here: Stimulus#disconnect fires on any controller
+    // teardown (Turbo navigation, page unload, DOM removal) and would kill
+    // the meeting for every participant. End only via the Leave button.
     clearTimeout(this.participantListTimeout)
     clearTimeout(this.participantListDebounce)
     this.stopAudioLevelMonitoring()
