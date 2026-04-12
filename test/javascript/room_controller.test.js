@@ -178,32 +178,21 @@ describe("RoomController", () => {
     })
   })
 
-  describe("sendEndRoomBeacon", () => {
+  describe("handleBeforeUnload", () => {
     function getController() {
       const element = document.querySelector("[data-controller='room']")
       return application.getControllerForElementAndIdentifier(element, "room")
     }
 
-    it("does nothing for non-host", async () => {
-      await vi.waitFor(() => getController())
-      const ctrl = getController()
-      navigator.sendBeacon = vi.fn()
-
-      ctrl.sendEndRoomBeacon()
-      expect(navigator.sendBeacon).not.toHaveBeenCalled()
-    })
-
-    it("sends beacon only once for host", async () => {
+    it("does NOT end the room on tab close (host can refresh safely)", async () => {
       await vi.waitFor(() => getController())
       const ctrl = getController()
       ctrl.isHostValue = true
       document.head.innerHTML = '<meta name="csrf-token" content="test-token">'
-      navigator.sendBeacon = vi.fn().mockReturnValue(true)
+      navigator.sendBeacon = vi.fn()
 
-      ctrl.sendEndRoomBeacon()
-      ctrl.sendEndRoomBeacon()
-
-      expect(navigator.sendBeacon).toHaveBeenCalledTimes(1)
+      ctrl.handleBeforeUnload()
+      expect(navigator.sendBeacon).not.toHaveBeenCalled()
     })
   })
 
