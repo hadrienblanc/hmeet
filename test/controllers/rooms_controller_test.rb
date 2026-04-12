@@ -249,6 +249,23 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil participant.session_token
   end
 
+  test "waiting rejects guest_name over 50 chars" do
+    assert_no_difference "Participant.count" do
+      get waiting_room_path(@room), params: { guest_name: "a" * 51 }
+    end
+    assert_redirected_to lobby_room_path(@room)
+  end
+
+  test "waiting rejects when pending limit reached" do
+    # Fill up to limit
+    50.times { |i| @room.participants.create!(guest_name: "Guest#{i}", status: :pending) }
+
+    assert_no_difference "Participant.count" do
+      get waiting_room_path(@room), params: { guest_name: "OneMore" }
+    end
+    assert_redirected_to lobby_room_path(@room)
+  end
+
   test "waiting without guest_name redirects to lobby" do
     get waiting_room_path(@room), params: { guest_name: "" }
     assert_redirected_to lobby_room_path(@room)

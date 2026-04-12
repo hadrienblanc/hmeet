@@ -177,16 +177,25 @@ class RoomsController < ApplicationController
     participant
   end
 
+  GUEST_NAME_MAX_LENGTH = 50
+  PENDING_PARTICIPANTS_LIMIT = 50
+
   def find_or_create_guest_participant
     existing = find_guest_participant_from_session
     return existing if existing
 
-    if params[:guest_name].blank?
-      redirect_to lobby_room_path(@room), alert: "Veuillez entrer votre nom"
+    name = params[:guest_name].to_s.strip
+    if name.blank? || name.length > GUEST_NAME_MAX_LENGTH
+      redirect_to lobby_room_path(@room), alert: "Veuillez entrer un nom valide"
       return nil
     end
 
-    @room.participants.create!(guest_name: params[:guest_name], status: :pending)
+    if @room.pending_participants.count >= PENDING_PARTICIPANTS_LIMIT
+      redirect_to lobby_room_path(@room), alert: "Trop de demandes en attente, réessayez plus tard"
+      return nil
+    end
+
+    @room.participants.create!(guest_name: name, status: :pending)
   end
 
   def find_guest_participant_from_session

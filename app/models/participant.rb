@@ -8,7 +8,7 @@ class Participant < ApplicationRecord
 
   scope :hosts, -> { where(host: true) }
 
-  validates :guest_name, presence: true, unless: :user_id?
+  validates :guest_name, presence: true, length: { maximum: 50 }, unless: :user_id?
 
   before_create :generate_session_token, if: :guest?
 

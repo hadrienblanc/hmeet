@@ -45,6 +45,17 @@ class ParticipantTest < ActiveSupport::TestCase
     assert_includes participant.errors[:guest_name], "can't be blank"
   end
 
+  test "guest_name length is capped at 50 chars" do
+    participant = Participant.new(room: @room, guest_name: "a" * 51, status: :pending)
+    assert_not participant.valid?
+    assert_includes participant.errors[:guest_name], "is too long (maximum is 50 characters)"
+  end
+
+  test "guest_name of exactly 50 chars is valid" do
+    participant = Participant.new(room: @room, guest_name: "a" * 50, status: :pending)
+    assert participant.valid?
+  end
+
   test "does not require guest_name when user present" do
     participant = Participant.new(room: @room, user: users(:two), status: :pending)
     assert participant.valid?
