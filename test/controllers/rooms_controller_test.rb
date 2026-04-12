@@ -329,6 +329,19 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "end_room broadcasts refresh to lifecycle stream" do
+    sign_in @user
+    @room.update!(started_at: Time.current)
+
+    received_stream = nil
+    stub = ->(stream) { received_stream = stream }
+    stub_class_method(Turbo::StreamsChannel, :broadcast_refresh_to, stub) do
+      post end_room_room_path(@room)
+    end
+
+    assert_equal "room_#{@room.id}_lifecycle", received_stream
+  end
+
   test "end_room still marks room ended when stop_recording raises" do
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_end_err", started_at: 1.minute.ago)
