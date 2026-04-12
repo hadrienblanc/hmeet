@@ -131,12 +131,23 @@ class RoomsController < ApplicationController
 
   def end_room
     return head :forbidden unless @room.host?(current_user)
-    return head :ok if @room.ended?
 
-    # Stop recording if active
-    @room.stop_recording! if @room.recording?
+    # Ending the room is the primary action. Stopping the recording is a
+    # best-effort side effect — if it fails we still mark the room as ended
+    # so the user is not left in an inconsistent state. The ended_at check
+    # is inside the lock to prevent a TOCTOU race with concurrent end_room
+    # calls overwriting ended_at.
+    @room.with_lock do
+      return head :ok if @room.ended?
 
-    @room.update!(ended_at: Time.current)
+      begin
+        @room.stop_recording! if @room.recording?
+      rescue StandardError => error
+        Rails.logger.error "Stop recording during end_room failed: #{error.message}"
+      end
+
+      @room.update!(ended_at: Time.current)
+    end
     head :ok
   rescue StandardError => error
     Rails.logger.error "End room failed: #{error.message}"

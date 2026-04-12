@@ -276,15 +276,18 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "end_room returns service_unavailable on recording stop error" do
+  test "end_room still marks room ended when stop_recording raises" do
     sign_in @user
     @room.recordings.create!(status: :recording, egress_id: "EG_end_err", started_at: 1.minute.ago)
 
-    stub = ->(**_) { raise StandardError, "fail" }
+    stub = ->(**_) { raise StandardError, "LiveKit down" }
     stub_class_method(LivekitService, :stop_recording, stub) do
       post end_room_room_path(@room)
-      assert_response :service_unavailable
+      # Primary action succeeds even when recording stop fails
+      assert_response :success
     end
+
+    assert @room.reload.ended?, "Room should be marked ended even if recording stop failed"
   end
 
   test "show for guest with session participant" do
