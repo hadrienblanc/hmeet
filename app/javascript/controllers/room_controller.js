@@ -596,6 +596,12 @@ export default class extends Controller {
 
   async toggleRecording() {
     if (!this.hasRecordBtnTarget) return
+    // Guard against rapid double-clicks: without this, a fast second click
+    // could read a stale recordingValue (already flipped by the first
+    // response) and fire the opposite action — e.g. accidentally restart
+    // recording immediately after stopping.
+    if (this.recordingInFlight) return
+    this.recordingInFlight = true
 
     const wasRecording = this.recordingValue
     const url = wasRecording ? this.stopUrlValue : this.startUrlValue
@@ -631,6 +637,8 @@ export default class extends Controller {
     } catch (e) {
       console.error("Recording toggle failed:", e)
       this.showRecordingSpinner(false)
+    } finally {
+      this.recordingInFlight = false
     }
   }
 
