@@ -6,10 +6,18 @@ class RoomsController < ApplicationController
     @room = current_user.rooms.create!
     # Creator becomes host and is automatically accepted
     @room.participants.create!(user: current_user, host: true, status: :accepted)
+    session["joined_room_#{@room.id}"] = true
     redirect_to room_path(@room)
   end
 
   def lobby
+    # Prevent lobby enumeration by room ID: the user must have arrived via
+    # /join (with a valid code), be the host, or be an accepted participant.
+    unless lobby_access_allowed?
+      redirect_to root_path, alert: "Accès non autorisé"
+      return
+    end
+
     if @room.ended?
       redirect_to root_path, alert: "Cette réunion est terminée"
       nil
@@ -19,6 +27,8 @@ class RoomsController < ApplicationController
   def join
     @room = Room.find_by(code: params[:code]&.downcase)
     if @room
+      # Mark that this session has proven knowledge of the room code.
+      session["joined_room_#{@room.id}"] = true
       redirect_to lobby_room_path(@room)
     else
       redirect_to root_path, alert: "Room non trouvée"
@@ -162,6 +172,16 @@ class RoomsController < ApplicationController
 
   def set_room
     @room = Room.find(params[:id])
+  end
+
+  def lobby_access_allowed?
+    # Host always has access
+    return true if user_signed_in? && @room.host?(current_user)
+    # Session flag set when arriving via /join with valid code
+    return true if session["joined_room_#{@room.id}"]
+    # Existing accepted participant
+    existing = find_current_participant
+    existing&.accepted?
   end
 
   def find_or_create_participant

@@ -27,7 +27,20 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert room.host?(@user)
   end
 
-  test "lobby is accessible without auth" do
+  test "lobby rejects direct access without going through /join" do
+    # Unauthenticated user who guessed the room ID must be rejected
+    get lobby_room_path(@room)
+    assert_redirected_to root_path
+  end
+
+  test "lobby accessible after arriving via /join with valid code" do
+    get join_room_path(code: @room.code)
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "lobby accessible for room host" do
+    sign_in @user
     get lobby_room_path(@room)
     assert_response :success
   end
