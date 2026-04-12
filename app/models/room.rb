@@ -58,29 +58,31 @@ class Room < ApplicationRecord
 
   def stop_recording!
     with_lock do
-      rec = current_recording
-      return unless rec
+      recording = current_recording
+      return unless recording
 
-      response = LivekitService.stop_recording(egress_id: rec.egress_id)
+      response = LivekitService.stop_recording(egress_id: recording.egress_id)
       raise response.error if response.error
 
-      egress_info = response.data
-      file_path = egress_info.file_results&.first&.filename || "#{code}_#{rec.started_at.to_i}.ogg"
-
-      rec.update!(
-        status: :processing,
-        ended_at: Time.current,
-        file_path: file_path,
-        duration: (Time.current - rec.started_at).to_i
-      )
-
-      TranscribeRecordingJob.perform_later(rec.id)
-
-      rec
+      finalize_recording(recording, response.data)
+      TranscribeRecordingJob.perform_later(recording.id)
+      recording
     end
   end
 
   private
+
+  def finalize_recording(recording, egress_info)
+    file_path = egress_info.file_results&.first&.filename ||
+                "#{code}_#{recording.started_at.to_i}.ogg"
+
+    recording.update!(
+      status: :processing,
+      ended_at: Time.current,
+      file_path: file_path,
+      duration: (Time.current - recording.started_at).to_i
+    )
+  end
 
   def generate_code
     self.code ||= SecureRandom.alphanumeric(8).downcase

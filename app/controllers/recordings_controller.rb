@@ -31,31 +31,17 @@ class RecordingsController < ApplicationController
 
     file_path = @recording.full_path
     file_size = File.size(file_path)
+    range = ByteRange.parse(request.headers["Range"], file_size)
 
-    if request.headers["Range"]
-      range = request.headers["Range"].gsub("bytes=", "").split("-")
-      start_byte = [ range[0].to_i, 0 ].max
-      end_byte = range[1].present? ? range[1].to_i : file_size - 1
-      end_byte = [ end_byte, file_size - 1 ].min
-      start_byte = [ start_byte, file_size - 1 ].min
+    response.headers["Accept-Ranges"] = "bytes"
 
-      return head :range_not_satisfiable if start_byte > end_byte
-
-      length = end_byte - start_byte + 1
-
-      response.headers["Content-Range"] = "bytes #{start_byte}-#{end_byte}/#{file_size}"
-      response.headers["Content-Length"] = length.to_s
-      response.headers["Accept-Ranges"] = "bytes"
-      response.headers["Content-Type"] = "audio/ogg"
-
-      send_data IO.binread(file_path, length, start_byte),
-                type: "audio/ogg",
-                disposition: "inline",
-                status: 206
-    else
-      response.headers["Accept-Ranges"] = "bytes"
+    if range.nil?
       response.headers["Content-Length"] = file_size.to_s
       send_file file_path, type: "audio/ogg", disposition: "inline"
+    elsif range.satisfiable?
+      send_partial_content(file_path, range, file_size)
+    else
+      head :range_not_satisfiable
     end
   end
 
@@ -75,6 +61,17 @@ class RecordingsController < ApplicationController
   end
 
   private
+
+  def send_partial_content(file_path, range, file_size)
+    response.headers["Content-Range"] = range.content_range_header
+    response.headers["Content-Length"] = range.length.to_s
+    response.headers["Content-Type"] = "audio/ogg"
+
+    send_data IO.binread(file_path, range.length, range.start_byte),
+              type: "audio/ogg",
+              disposition: "inline",
+              status: 206
+  end
 
   def set_recording
     @recording = @room.recordings.find(params[:id])
